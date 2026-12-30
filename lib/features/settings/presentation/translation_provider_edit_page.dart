@@ -1,5 +1,4 @@
 // TextInputAction / TextInputType 只由 services 导出，widgets.dart 不提供，需显式导入。
-import 'package:flutter/services.dart' show TextInputAction, TextInputType;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

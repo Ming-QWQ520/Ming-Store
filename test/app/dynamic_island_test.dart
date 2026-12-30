@@ -13,9 +13,9 @@ import 'package:ming_store/shared/utils/format_utils.dart';
 
 import '../helpers/test_app.dart';
 
-DownloadTaskInfo _runningTask({double progress = 0.45, double speed = 1024 * 1024}) =>
+DownloadTaskInfo _runningTask({String id = 'task-1', double progress = 0.45, double speed = 1024 * 1024}) =>
     DownloadTaskInfo(
-      id: 'task-1',
+      id: id,
       owner: 'o',
       repo: 'r',
       url: 'https://github.com/o/r/releases/download/v1/a.apk',
@@ -43,7 +43,7 @@ void main() {
         child: const Center(child: DynamicIsland()),
         overrides: [
           downloadManagerProvider.overrideWithBuild(
-            (ref, _) => DownloadManagerState(tasks: [_runningTask(), _runningTask().copyWith(id: 'task-2', progress: 0.2)]),
+            (ref, _) => DownloadManagerState(tasks: [_runningTask(), _runningTask(id: 'task-2', progress: 0.2)]),
           ),
         ],
       ),

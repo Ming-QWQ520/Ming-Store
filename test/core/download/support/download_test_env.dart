@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:ming_store/core/download/download_backend.dart';
 import 'package:ming_store/core/download/download_backend_provider.dart';
 import 'package:ming_store/core/download/download_storage.dart';
 import 'package:ming_store/core/download/local_database_provider.dart';
