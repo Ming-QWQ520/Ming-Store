@@ -16,10 +16,10 @@ import 'package:ming_store/features/library/presentation/library_page.dart';
 import 'package:ming_store/shared/widgets/app_state_views.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/test/core/download/support/fake_download_manager.dart';
-import 'package:ming_store/test/core/download/support/fake_installers.dart';
-import 'package:ming_store/test/helpers/test_app.dart';
-import 'package:ming_store/test/features/library/support/in_memory_library_repository.dart';
+import '../../core/download/support/fake_download_manager.dart';
+import '../../core/download/support/fake_installers.dart';
+import '../../helpers/test_app.dart';
+import './support/in_memory_library_repository.dart';
 
 LibraryEntry entry(
   String owner,

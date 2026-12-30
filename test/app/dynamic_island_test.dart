@@ -11,7 +11,7 @@ import 'package:ming_store/core/providers/app_settings.dart';
 import 'package:ming_store/shared/l10n/common_strings.dart';
 import 'package:ming_store/shared/utils/format_utils.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../helpers/test_app.dart';
 
 DownloadTaskInfo _runningTask({double progress = 0.45, double speed = 1024 * 1024}) =>
     DownloadTaskInfo(
@@ -139,8 +139,11 @@ void main() {
   });
   testWidgets('点击胶囊跳转下载页；悬浮在路由树之外时回退到全局路由', (tester) async {
     usePhoneWindowSize(tester);
-    // 与 main.dart 相同的布局：Router 与灵动岛是 Stack 的兄弟节点。
+    // 与 main.dart 相同的布局：Router 与灵动岛是 Stack 的兄弟节点，
+    // 且全局 routerProvider 与树中的 Router 是同一个实例（灵动岛不在路由树内，
+    // 只能通过 routerProvider 找到它）。
     final router = GoRouter(
+      initialLocation: '/feed-home',
       routes: <RouteBase>[
         GoRoute(
           path: '/feed-home',
@@ -169,6 +172,7 @@ void main() {
           ],
         ),
         overrides: [
+          routerProvider.overrideWith((ref) => router),
           downloadManagerProvider.overrideWithBuild(
             (ref, _) => DownloadManagerState(tasks: [_runningTask()]),
           ),

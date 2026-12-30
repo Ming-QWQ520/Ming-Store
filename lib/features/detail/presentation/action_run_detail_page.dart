@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'package:ming_store/app/theme/app_glyphs.dart';
@@ -164,9 +165,8 @@ class _JobTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // 已完成且 conclusion 为 success 才算成功；其余（失败、超时、取消、跳过）统一显示关闭图标。
     final success = job.status == 'completed' && job.conclusion == 'success';
-    final failure = job.status == 'completed' &&
-        (job.conclusion == 'failure' || job.conclusion == 'timed_out');
     final duration = job.startedAt != null && job.completedAt != null
         ? job.completedAt!.difference(job.startedAt!)
         : null;

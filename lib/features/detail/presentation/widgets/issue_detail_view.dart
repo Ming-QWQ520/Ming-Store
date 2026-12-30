@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'package:ming_store/app/theme/app_glyphs.dart';
@@ -10,6 +11,7 @@ import 'package:ming_store/shared/widgets/external_link.dart';
 import 'package:ming_store/shared/widgets/markdown_view.dart';
 import 'package:ming_store/features/feed/presentation/widgets/infinite_scroll_listener.dart';
 import 'package:ming_store/features/detail/data/repo_item_providers.dart';
+import 'package:ming_store/features/detail/data/repo_list_providers.dart';
 import 'package:ming_store/features/detail/l10n/detail_strings.dart';
 import 'package:ming_store/features/detail/presentation/widgets/paged_page.dart';
 import 'package:ming_store/features/detail/presentation/widgets/repo_scaffold.dart';

@@ -14,11 +14,13 @@ GitHubUser fakeUser(String login) => GitHubUser(
 );
 
 /// 仓库：默认分支 main、语言 Dart、2 个 fork、3 个未关闭 issue。
+///
+/// [description] 为空时使用默认文案 `Description of <name>`。
 GitHubRepo fakeRepo(
   String owner,
   String name, {
   required DateTime now,
-  String description = 'Description of $name',
+  String? description,
   int stars = 0,
   String language = 'Dart',
   List<String> topics = const <String>[],
@@ -29,7 +31,7 @@ GitHubRepo fakeRepo(
   name: name,
   fullName: '$owner/$name',
   owner: fakeUser(owner),
-  description: description,
+  description: description ?? 'Description of $name',
   htmlUrl: 'https://github.com/$owner/$name',
   language: language,
   stargazersCount: stars,
@@ -70,7 +72,7 @@ List<GitHubIssue> fakeIssues(DateTime now, {int count = 30}) => <GitHubIssue>[
       body: 'Body $index',
       state: 'open',
       user: fakeUser('dev'),
-      labels: const <String>[],
+      labels: const <GitHubLabel>[],
       createdAt: now,
       updatedAt: now,
       closedAt: null,
@@ -91,7 +93,7 @@ List<GitHubIssue> fakePulls(DateTime now, {int count = 30}) => <GitHubIssue>[
       body: 'Pull body $index',
       state: 'open',
       user: fakeUser('dev'),
-      labels: const <String>[],
+      labels: const <GitHubLabel>[],
       createdAt: now,
       updatedAt: now,
       closedAt: null,

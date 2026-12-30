@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/download/hash_verifier.dart';
 import 'package:ming_store/core/error/app_exception.dart';
@@ -87,7 +86,7 @@ void main() {
   test('hashEquals 与 shortSha256', () {
     expect(hashEquals('ABC', ' abc '), isTrue);
     expect(hashEquals('ABC', 'abd'), isFalse);
-    expect(shortSha256('abcdefabcdefabcdef', 12), 'abcdefabcdef');
+    expect(shortSha256('abcdefabcdefabcdef', length: 12), 'abcdefabcdef');
     expect(shortSha256('abc'), 'abc');
   });
 }

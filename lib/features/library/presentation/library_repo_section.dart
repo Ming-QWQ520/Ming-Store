@@ -13,7 +13,6 @@ import 'package:ming_store/core/download/l10n/download_strings.dart';
 import 'package:ming_store/core/download/update_checker.dart';
 import 'package:ming_store/core/download/update_flow.dart';
 import 'package:ming_store/core/error/app_exception.dart';
-import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/shared/utils/format_utils.dart';
 import 'package:ming_store/features/library/l10n/library_strings.dart';
 

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ming_store/app/router/app_pages.dart';
@@ -15,7 +16,7 @@ import 'package:ming_store/shared/l10n/common_strings.dart';
 import 'package:prism_ui/prism_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../../helpers/test_app.dart';
 
 void main() {
   late AppDatabase database;
@@ -32,14 +33,17 @@ void main() {
   });
 
   /// 供应商列表 → 编辑页 两条路由；初始位置决定是新建还是编辑。
+  ///
+  /// [providers] 不传时使用内置 DeepSeek 条目；`TranslationProviderConfig.deepSeek`
+  /// 是工厂构造而非 const，不能直接作为可选参数的默认值。
   Future<GoRouter> pumpEdit(
     WidgetTester tester, {
     String? providerId,
     bool fromList = false,
-    List<TranslationProviderConfig> providers = const <TranslationProviderConfig>[
-      TranslationProviderConfig.deepSeek(),
-    ],
+    List<TranslationProviderConfig>? providers,
   }) async {
+    final initialProviders =
+        providers ?? <TranslationProviderConfig>[TranslationProviderConfig.deepSeek()];
     usePhoneWindowSize(tester);
     final editLocation = providerId == null
         ? RoutePaths.translationProviderEdit
@@ -69,7 +73,7 @@ void main() {
         child: Router.withConfig(config: router),
         overrides: [
           appDatabaseProvider.overrideWith((ref) => database),
-          translationProvidersProvider.overrideWithBuild((ref, _) => providers),
+          translationProvidersProvider.overrideWithBuild((ref, _) => initialProviders),
         ],
       ),
     );

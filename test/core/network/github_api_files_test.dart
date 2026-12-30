@@ -4,8 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/core/network/github_api_impl.dart';
-import 'package:ming_store/test/core/fake_http_adapter.dart';
-import 'package:ming_store/test/core/github_fixtures.dart';
+import '../fake_http_adapter.dart';
+import '../github_fixtures.dart';
 
 const _downloadUrl = 'https://raw.githubusercontent.com/o/r/main/lib/a.dart';
 

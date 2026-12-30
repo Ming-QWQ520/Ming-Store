@@ -9,7 +9,7 @@ import 'package:ming_store/shared/widgets/dock_bottom_inset.dart';
 import 'package:ming_store/shared/widgets/gh_image.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../helpers/test_app.dart';
 
 void main() {
   testWidgets('EmptyView 显示文案与可选操作', (tester) async {

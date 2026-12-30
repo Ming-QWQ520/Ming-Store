@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'package:ming_store/features/detail/l10n/detail_strings.dart';
+
 /// 一行 diff。
 class DiffLine {
   const DiffLine({

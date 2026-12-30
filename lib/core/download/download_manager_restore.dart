@@ -1,16 +1,13 @@
 part of 'download_manager.dart';
 
 /// App 启动时从数据库恢复任务列表，并与下载后端对齐状态。
-mixin _DownloadRestore on Notifier<DownloadManagerState> {
-  // 以下成员由 DownloadManager 提供
-  bool get _restored;
+///
+/// 依赖 [_DownloadEventHandling]：恢复期间缓存的事件在恢复完成后通过 `_onEvent` 回放。
+mixin _DownloadRestore on Notifier<DownloadManagerState>, _DownloadEventHandling {
+  // 以下成员由 DownloadManager 提供；这里只需要写入，读取发生在事件处理 mixin 中
   set _restored(bool value);
-  List<DownloadBackendEvent> get _bufferedEvents;
-  DownloadTaskStore? get _store;
   set _store(DownloadTaskStore? store);
   void _setState(DownloadManagerState next);
-  void _onEvent(DownloadBackendEvent event);
-  Future<void> _finalize(DownloadTaskInfo snapshot);
 
   /// 从 `download_tasks` 表恢复任务：
   /// - 上次处于 running / queued 的任务标记为 paused（App 重启后需用户手动继续）；
@@ -20,7 +17,7 @@ mixin _DownloadRestore on Notifier<DownloadManagerState> {
     final backend = ref.read(downloadBackendProvider);
     await backend.initialize();
     await backend.configureNotifications(DownloadStrings.notificationText);
-    final database = await ref.read(localDatabaseProvider);
+    final database = await ref.read(localDatabaseProvider.future);
     final store = DownloadTaskStore(database: database);
     final loaded = await store.loadAll();
 

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'package:ming_store/app/router/route_paths.dart';
@@ -171,9 +172,8 @@ class _RepoDetailPageState extends ConsumerState<RepoDetailPage>
           onViewAll: () => context.push(RoutePaths.contributors(owner, repoName)),
         );
       case DetailTab.watchers:
+        // 关注者 Tab 只依赖仓库统计与跳转回调，不需要 owner / repo。
         return WatchersTab(
-          owner: owner,
-          repo: repoName,
           stars: repo.stargazersCount,
           watchers: repo.watchersCount,
           onViewStargazers: () =>

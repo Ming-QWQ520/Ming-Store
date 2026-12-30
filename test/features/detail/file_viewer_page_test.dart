@@ -5,9 +5,9 @@ import 'package:ming_store/features/detail/l10n/detail_strings.dart';
 import 'package:ming_store/features/detail/presentation/file_viewer_page.dart';
 import 'package:ming_store/shared/widgets/app_state_views.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
-import 'package:ming_store/test/features/fake_github_api.dart';
-import 'package:ming_store/test/features/test_support.dart';
+import '../../helpers/test_app.dart';
+import '../fake_github_api.dart';
+import '../test_support.dart';
 
 /// 推进几帧等待异步数据。
 Future<void> settle(WidgetTester tester) async {

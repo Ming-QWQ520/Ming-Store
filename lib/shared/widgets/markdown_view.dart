@@ -62,7 +62,7 @@ class MarkdownView extends StatelessWidget {
     if (uri == null) return null;
     if (uri.hasScheme || href.startsWith('//')) return href;
     if (base == null) return null;
-    return base.resolve(uri).toString();
+    return base.resolveUri(uri).toString();
   }
 
   /// 打开外链；平台通道不可用或系统拒绝时用横幅提示，不让异常冒泡。

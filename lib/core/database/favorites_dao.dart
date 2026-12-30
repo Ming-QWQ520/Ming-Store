@@ -1,6 +1,5 @@
 import 'package:ming_store/core/database/app_database.dart';
 import 'package:ming_store/core/database/storage_guard.dart';
-import 'package:sqflite/sqflite.dart';
 
 /// 收藏仓库（`favorites`），以 `owner/repo` 为唯一键，并缓存仓库 JSON 供离线展示。
 class FavoritesDao {

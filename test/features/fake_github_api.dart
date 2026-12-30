@@ -1,11 +1,14 @@
 import 'dart:async';
 
-import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/core/network/github_api.dart';
+import 'package:ming_store/core/network/github_models.dart';
 
-import 'package:ming_store/test/features/fake_github_data.dart';
+import './fake_github_data.dart';
 
 /// 测试用 GitHub API：返回固定数据并记录调用次数与参数。
+///
+/// 失败场景通过 [failures] 注入任意异常对象（如 `NetworkException`），
+/// 失败 / 挂起配置按方法名生效。
 class FakeGitHubApi implements GitHubApi {
   FakeGitHubApi({this.now}) {
     _seed();
@@ -87,10 +90,12 @@ class FakeGitHubApi implements GitHubApi {
   }
 
   /// 构造仓库；时间取自 [_now] 以保证断言稳定。
+  ///
+  /// [description] 为空时使用默认文案 `Description of <name>`。
   GitHubRepo repoOf(
     String owner,
     String name, {
-    String description = 'Description of $name',
+    String? description,
     int stars = 0,
     String language = 'Dart',
     List<String> topics = const <String>[],
@@ -99,7 +104,7 @@ class FakeGitHubApi implements GitHubApi {
     owner,
     name,
     now: _now,
-    description: description,
+    description: description ?? 'Description of $name',
     stars: stars,
     language: language,
     topics: topics,
@@ -260,7 +265,7 @@ class FakeGitHubApi implements GitHubApi {
     if (failure != null) {
       throw failure;
     }
-    return _page(runs, page, perPage);
+    return _page(runs, page, perPage).items;
   }
 
   @override

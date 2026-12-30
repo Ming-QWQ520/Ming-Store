@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:ming_store/core/download/download_backend.dart';
 import 'package:ming_store/core/download/download_backend_provider.dart';
@@ -9,6 +8,8 @@ import 'package:ming_store/core/download/local_database_provider.dart';
 import 'package:ming_store/core/providers/app_settings.dart';
 import 'package:ming_store/core/providers/settings_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
+
+import './fake_download_backend.dart';
 
 /// 下载相关测试共用的环境：内存数据库 + 临时下载目录 + 伪后端。
 class DownloadTestEnv {
@@ -49,7 +50,7 @@ CREATE TABLE IF NOT EXISTS library_entries (
   }
 
   static Future<void> tearDown() async {
-    await backend.dispose();
+    backend.dispose();
     await database.close();
     if (await tempDir.exists()) {
       await tempDir.delete(recursive: true);

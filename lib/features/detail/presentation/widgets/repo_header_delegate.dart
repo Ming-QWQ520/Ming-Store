@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'package:ming_store/app/theme/app_glyphs.dart';
@@ -118,9 +120,6 @@ class RepoHeaderInfo extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
-    final caption = AppTextStyle.footnote.of(context).copyWith(
-      color: colorScheme.onSurfaceVariant,
-    );
     final isFavorite = ref.watch(
       favoritesProvider.select((set) => set.contains(repo.fullName)),
     );

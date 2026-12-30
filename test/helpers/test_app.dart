@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_test/flutter_test.dart' show WidgetTester;
+import 'package:flutter_test/flutter_test.dart'
+    show WidgetTester, addTearDown, find, Finder;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:ming_store/app/l10n/app_ui_localizations.dart';
@@ -8,6 +9,7 @@ import 'package:ming_store/app/liquid_glass/liquid_glass_tier_mapper.dart';
 import 'package:ming_store/app/theme/app_theme.dart';
 import 'package:ming_store/core/providers/app_settings.dart';
 import 'package:ming_store/core/providers/settings_provider.dart';
+import 'package:prism_ui/icons/icons.dart' show Glyph, GlyphIcon;
 import 'package:prism_ui/prism_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

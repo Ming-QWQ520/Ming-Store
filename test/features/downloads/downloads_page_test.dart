@@ -13,9 +13,9 @@ import 'package:ming_store/features/downloads/presentation/downloads_summary.dar
 import 'package:ming_store/shared/widgets/app_state_views.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/test/core/download/support/fake_download_manager.dart';
-import 'package:ming_store/test/core/download/support/fake_installers.dart';
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../../core/download/support/fake_download_manager.dart';
+import '../../core/download/support/fake_installers.dart';
+import '../../helpers/test_app.dart';
 
 DownloadTaskInfo task(
   String id,

@@ -35,7 +35,8 @@ class GhImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = placeholder ?? _Placeholder(borderRadius: borderRadius);
-    Widget placeholderFor(BuildContext _, Widget __) => fallback;
+    // 占位与失败的回调都会收到图片地址，这里统一返回同一个占位组件。
+    Widget placeholderFor(BuildContext _, String __) => fallback;
     Widget errorFor(BuildContext _, String __, Object ___) => fallback;
     final imageUrl = resolveUrl(context, url);
     Widget image = imageUrl.isEmpty

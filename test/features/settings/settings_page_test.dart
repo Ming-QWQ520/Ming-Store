@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/providers/app_settings.dart';
 import 'package:ming_store/core/providers/settings_provider.dart';
@@ -10,7 +11,7 @@ import 'package:ming_store/features/settings/presentation/settings_page.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../../helpers/test_app.dart';
 
 void main() {
   PackageInfo fakeInfo() => PackageInfo(

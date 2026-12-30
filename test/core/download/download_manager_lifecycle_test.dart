@@ -9,7 +9,7 @@ import 'package:ming_store/core/download/download_models.dart';
 import 'package:ming_store/core/download/hash_verifier.dart';
 import 'package:ming_store/core/download/local_database_provider.dart';
 
-import 'package:ming_store/test/core/download/support/download_test_env.dart';
+import './support/download_test_env.dart';
 
 const _content = 'hello ming-store';
 const _url = 'https://github.com/o/r/releases/download/v1.0.0/app.apk';

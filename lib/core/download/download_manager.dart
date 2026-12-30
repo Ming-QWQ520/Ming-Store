@@ -40,12 +40,13 @@ final downloadManagerReadyProvider = FutureProvider<void>(
 ///
 /// 状态来源有两类：用户操作（乐观更新）与后端事件（以事件为准修正）。
 /// 任务状态每次变化都会落库；进度只更新内存状态并按 [progressThrottle] 节流。
-/// 启动恢复、事件处理与完成收尾分别位于三个 part 文件中。
+/// 启动恢复、事件处理与完成收尾分别位于三个 part 文件中；mixin 之间通过 `on`
+/// 声明依赖（收尾 ← 事件处理 ← 启动恢复），因此 `with` 的顺序不能随意调换。
 class DownloadManager extends Notifier<DownloadManagerState>
     with
-        _DownloadRestore,
-        _DownloadEventHandling,
         _DownloadFinalization,
+        _DownloadEventHandling,
+        _DownloadRestore,
         _DownloadHelpers {
   /// 进度更新节流间隔（规范 5.3：500ms）。
   static const Duration progressThrottle = Duration(milliseconds: 500);
@@ -110,7 +111,7 @@ class DownloadManager extends Notifier<DownloadManagerState>
     final backend = ref.read(downloadBackendProvider);
     await backend.requestPermissions();
     final proxiedUrl = _proxiedUrl(url);
-    final storage = await ref.read(downloadStorageProvider);
+    final storage = await ref.read(downloadStorageProvider.future);
     final localFileName = _resolveLocalFileName(
       owner: owner,
       repo: repo,

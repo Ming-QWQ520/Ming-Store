@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'package:ming_store/app/router/route_paths.dart';
+import 'package:ming_store/core/network/github_api.dart';
 import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/shared/utils/format_utils.dart';
 import 'package:ming_store/features/detail/data/repo_list_providers.dart';

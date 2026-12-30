@@ -2,9 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/database/app_database.dart';
 import 'package:ming_store/core/database/translation_providers_dao.dart';
+import 'package:ming_store/core/providers/database_provider.dart';
 import 'package:ming_store/core/translation/translation_models.dart';
 import 'package:ming_store/core/translation/translation_providers_notifier.dart';
-import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
 
 void main() {

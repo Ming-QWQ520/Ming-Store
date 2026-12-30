@@ -80,7 +80,9 @@ class SqfliteLibraryRepository implements LibraryRepository {
 @Riverpod(keepAlive: true)
 LibraryRepository libraryRepository(Ref ref) {
   // 仓库方法在 build 结束之后才会被调用，因此用 read 延迟取数据库句柄
-  return SqfliteLibraryRepository(database: () => ref.read(localDatabaseProvider));
+  return SqfliteLibraryRepository(
+    database: () => ref.read(localDatabaseProvider.future),
+  );
 }
 
 /// Library 全部条目；下载完成、删除后通过 `ref.invalidate(libraryEntriesProvider)` 刷新。

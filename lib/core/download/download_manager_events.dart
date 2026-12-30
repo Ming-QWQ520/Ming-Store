@@ -1,17 +1,15 @@
 part of 'download_manager.dart';
 
 /// 下载后端事件的处理：状态变化直接应用，进度变化按 [DownloadManager.progressThrottle] 节流。
-mixin _DownloadEventHandling on Notifier<DownloadManagerState> {
+///
+/// 依赖 [_DownloadFinalization]：收到 complete 事件后交由 `_finalize` 收尾。
+mixin _DownloadEventHandling on Notifier<DownloadManagerState>, _DownloadFinalization {
   // 以下成员由 DownloadManager 提供
   bool get _restored;
   List<DownloadBackendEvent> get _bufferedEvents;
-  Map<String, SpeedCalculator> get _speedCalculators;
   Map<String, DateTime> get _lastProgressAt;
   Map<String, DownloadTaskInfo> get _throttledProgress;
   Map<String, Timer> get _progressTimers;
-  void _replace(DownloadTaskInfo updated, {bool persist = false});
-  void _fail(DownloadTaskInfo task, String message);
-  Future<void> _finalize(DownloadTaskInfo snapshot);
 
   void _onEvent(DownloadBackendEvent event) {
     if (!_restored) {

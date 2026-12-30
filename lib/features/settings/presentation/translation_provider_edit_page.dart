@@ -1,7 +1,5 @@
-// TextInputType 由 services 提供；部分 Flutter 版本的 widgets.dart 也会导出它，
-// 因此显式忽略可能出现的 unnecessary_import。
-// ignore: unnecessary_import
-import 'package:flutter/services.dart' show TextInputType;
+// TextInputAction / TextInputType 只由 services 导出，widgets.dart 不提供，需显式导入。
+import 'package:flutter/services.dart' show TextInputAction, TextInputType;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

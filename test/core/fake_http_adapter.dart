@@ -12,6 +12,9 @@ typedef FakeHandler =
 ///
 /// 支持按顺序消费多个处理器（最后一个会一直重复使用），
 /// 并记录每次请求的 [RequestOptions] 与发送的请求体，便于断言。
+///
+/// 适配器本身可被调用（见 [call]），因此 [FakeHttpAdapter.json] / [FakeHttpAdapter.text]
+/// 返回的实例既能直接交给被测代码，也能作为处理器放进 [FakeHttpAdapter.sequence]。
 class FakeHttpAdapter implements HttpClientAdapter {
   FakeHttpAdapter(FakeHandler handler) : _handlers = <FakeHandler>[handler];
 
@@ -22,6 +25,10 @@ class FakeHttpAdapter implements HttpClientAdapter {
   final List<RequestOptions> requests = <RequestOptions>[];
   final List<String?> bodies = <String?>[];
 
+  /// 本次请求使用的处理器：多个时按顺序消费，最后一个重复使用。
+  FakeHandler _nextHandler() =>
+      _handlers.length > 1 ? _handlers.removeAt(0) : _handlers.first;
+
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
@@ -31,9 +38,12 @@ class FakeHttpAdapter implements HttpClientAdapter {
     requests.add(options);
     final body = await _readBody(requestStream);
     bodies.add(body);
-    final handler = _handlers.length > 1 ? _handlers.removeAt(0) : _handlers.first;
-    return handler(options, body);
+    return _nextHandler()(options, body);
   }
+
+  /// 把适配器当作处理器调用；不记录请求，记录工作由外层适配器完成。
+  FutureOr<ResponseBody> call(RequestOptions options, String? body) =>
+      _nextHandler()(options, body);
 
   @override
   void close({bool force = false}) {}
@@ -73,14 +83,18 @@ class FakeHttpAdapter implements HttpClientAdapter {
     },
   );
 
-  static FakeHandler json(Object? data, {int statusCode = 200}) =>
-      (_, _) => jsonResponse(data, statusCode: statusCode);
+  /// 始终以 [data] 的 JSON 响应的适配器；需要自定义响应头时请用 [jsonResponse]。
+  static FakeHttpAdapter json(Object? data, {int statusCode = 200}) =>
+      FakeHttpAdapter((_, _) => jsonResponse(data, statusCode: statusCode));
 
-  static FakeHandler text(
+  /// 始终以纯文本响应的适配器。
+  static FakeHttpAdapter text(
     String text, {
     int statusCode = 200,
     String contentType = 'text/plain; charset=utf-8',
-  }) => (_, _) => textResponse(text, statusCode: statusCode, contentType: contentType);
+  }) => FakeHttpAdapter(
+    (_, _) => textResponse(text, statusCode: statusCode, contentType: contentType),
+  );
 
   /// 直接抛出 [error]（dio 会把非 DioException 包装为 unknown 类型）。
   static FakeHandler failure(Object error) => (_, _) => throw error;

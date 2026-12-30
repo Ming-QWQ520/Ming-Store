@@ -139,7 +139,7 @@ void main() {
     });
 
     test('占位符内多余空白被容忍', () {
-      final result = protector.protect('[a](http://x)');
+      protector.protect('[a](http://x)');
       expect(protector.restore('[b] ⟦ MS0 ⟧'), '[b] (http://x)');
     });
 

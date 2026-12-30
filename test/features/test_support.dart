@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:ming_store/core/database/library_models.dart';
 import 'package:ming_store/core/database/library_repository.dart';
@@ -14,7 +13,7 @@ import 'package:ming_store/core/translation/translation_providers_notifier.dart'
 import 'package:ming_store/features/feed/data/browse_history_providers.dart';
 import 'package:ming_store/features/feed/data/favorites_providers.dart';
 
-import 'package:ming_store/test/features/fake_github_api.dart';
+import './fake_github_api.dart';
 
 /// 内存收藏存储。
 class InMemoryFavoritesStore implements FavoritesStore {

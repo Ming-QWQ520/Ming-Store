@@ -193,15 +193,17 @@ class WorkflowRuns extends _$WorkflowRuns {
     return PagedState.fromPage(page);
   }
 
-  Future<Page<WorkflowRun>> _fetch(int page) => ref
-      .read(githubApiProvider)
-      .listWorkflowRuns(
-        owner: owner,
-        repo: repo,
-        branch: branch,
-        page: page,
-        perPage: listPageSize,
-      );
+  /// 接口只返回列表，按「满页视为还有下一页」推断分页信息。
+  Future<Page<WorkflowRun>> _fetch(int page) async => pageFromList(
+    await ref.read(githubApiProvider).listWorkflowRuns(
+      owner: owner,
+      repo: repo,
+      branch: branch,
+      page: page,
+      perPage: listPageSize,
+    ),
+    page,
+  );
 
   Future<void> loadMore() => appendPage<WorkflowRun>(
     current: state,

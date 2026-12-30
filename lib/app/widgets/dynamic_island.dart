@@ -117,8 +117,13 @@ class DynamicIsland extends ConsumerWidget {
 /// 灵动岛悬浮在路由树之外（与 Router 同级），点击时优先取树中的 GoRouter，
 /// 取不到时回退到全局 [routerProvider]，保证总能跳转到下载页。
 void _openDownloads(BuildContext context, WidgetRef ref) {
-  final router = GoRouter.maybeOf(context) ?? ref.read(routerProvider);
-  router.go(RoutePaths.downloads);
+  final GoRouter? inherited = GoRouter.maybeOf(context);
+  if (inherited != null) {
+    inherited.go(RoutePaths.downloads);
+    return;
+  }
+  final GoRouter fallback = ref.read(routerProvider);
+  fallback.go(RoutePaths.downloads);
 }
 
 /// 细进度环（底环 + 主题色进度弧）。

@@ -66,7 +66,7 @@ class AppSettings {
   );
 
   factory AppSettings.fromJson(Map<String, Object?> json) {
-    const d = AppSettings.defaults();
+    final d = AppSettings.defaults();
     return AppSettings(
       liquidGlassTier: _enumByName(
         LiquidGlassTier.values,

@@ -7,7 +7,7 @@ import 'package:ming_store/core/network/logging_interceptor.dart';
 import 'package:ming_store/core/translation/openai_compatible_translator.dart';
 import 'package:ming_store/core/translation/translation_models.dart';
 
-import 'package:ming_store/test/core/fake_http_adapter.dart';
+import '../fake_http_adapter.dart';
 
 const _provider = TranslationProviderConfig(
   id: 'deepseek',

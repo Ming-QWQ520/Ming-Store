@@ -4,10 +4,11 @@ import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/features/detail/l10n/detail_strings.dart';
 import 'package:ming_store/features/detail/presentation/issue_list_page.dart';
 import 'package:ming_store/shared/widgets/app_state_views.dart';
+import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
-import 'package:ming_store/test/features/fake_github_api.dart';
-import 'package:ming_store/test/features/test_support.dart';
+import '../../helpers/test_app.dart';
+import '../fake_github_api.dart';
+import '../test_support.dart';
 
 void main() {
   late FakeGitHubApi api;

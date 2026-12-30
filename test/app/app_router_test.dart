@@ -7,7 +7,7 @@ import 'package:ming_store/app/router/route_paths.dart';
 import 'package:ming_store/app/widgets/route_error_page.dart';
 import 'package:ming_store/shared/l10n/common_strings.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../helpers/test_app.dart';
 
 void main() {
   late ProviderContainer container;

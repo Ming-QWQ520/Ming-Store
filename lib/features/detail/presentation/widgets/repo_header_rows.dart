@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
@@ -43,13 +44,14 @@ class DescriptionRow extends StatelessWidget {
         return ValueListenableBuilder<bool>(
           valueListenable: showOriginal,
           builder: (context, showOriginal, _) {
+            // 仅在译文可用时显示译文；此时 translatedText 已通过上方判空提升为非空。
             final showTranslation = canToggle && !showOriginal;
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Text(
-                    showTranslation ? (translatedText ?? description) : description,
+                    showTranslation ? translatedText : description,
                     key: Key(showTranslation ? 'detail-description-translated' : 'detail-description'),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

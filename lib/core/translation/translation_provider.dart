@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:ming_store/core/database/app_database.dart';
 import 'package:ming_store/core/database/translation_cache_dao.dart';
 import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/core/providers/database_provider.dart';

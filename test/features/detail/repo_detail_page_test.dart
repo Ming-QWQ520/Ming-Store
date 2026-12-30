@@ -1,5 +1,4 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/download/l10n/update_strings.dart';
@@ -8,12 +7,13 @@ import 'package:ming_store/core/translation/translation_models.dart';
 import 'package:ming_store/core/translation/translation_provider.dart';
 import 'package:ming_store/features/detail/l10n/detail_strings.dart';
 import 'package:ming_store/features/detail/presentation/repo_detail_page.dart';
+import 'package:ming_store/features/detail/presentation/widgets/detail_tab_bar.dart';
 import 'package:ming_store/core/database/library_models.dart';
 import 'package:ming_store/shared/widgets/markdown_view.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
-import 'package:ming_store/test/features/fake_github_api.dart';
-import 'package:ming_store/test/features/test_support.dart';
+import '../../helpers/test_app.dart';
+import '../fake_github_api.dart';
+import '../test_support.dart';
 
 /// 推进固定时长，避免 pumpAndSettle 被无限动画（加载指示器等）卡住。
 Future<void> advance(WidgetTester tester, [int frames = 6]) async {

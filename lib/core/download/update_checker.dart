@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import 'package:ming_store/core/error/app_exception.dart';
-import 'package:ming_store/core/network/github_api.dart';
 import 'package:ming_store/core/providers/github_provider.dart';
 import 'package:ming_store/core/database/library_models.dart';
 

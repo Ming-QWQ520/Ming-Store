@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'package:ming_store/core/database/library_models.dart';
 import 'package:ming_store/core/database/library_repository.dart';
 import 'package:ming_store/core/download/download_manager.dart';
 import 'package:ming_store/core/download/install_prompt.dart';
@@ -12,6 +13,7 @@ import 'package:ming_store/core/download/update_checker.dart';
 import 'package:ming_store/core/download/update_flow.dart';
 import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/shared/utils/format_utils.dart';
+import 'package:ming_store/features/detail/data/repo_detail_providers.dart';
 import 'package:ming_store/features/detail/l10n/detail_strings.dart';
 
 /// 详情页底部固定操作区：下载最新 Release；本地已有文件且远端有新版本时显示「更新」。

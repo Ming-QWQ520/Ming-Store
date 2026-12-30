@@ -1,14 +1,13 @@
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/features/feed/l10n/feed_strings.dart';
 import 'package:ming_store/features/search/l10n/search_strings.dart';
 import 'package:ming_store/features/search/presentation/search_page.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
-import 'package:ming_store/test/features/fake_github_api.dart';
-import 'package:ming_store/test/features/test_support.dart';
+import '../../helpers/test_app.dart';
+import '../fake_github_api.dart';
+import '../test_support.dart';
 
 void main() {
   late FakeGitHubApi api;

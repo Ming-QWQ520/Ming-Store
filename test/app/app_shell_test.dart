@@ -6,7 +6,7 @@ import 'package:ming_store/app/widgets/app_shell.dart';
 import 'package:ming_store/shared/l10n/common_strings.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../helpers/test_app.dart';
 
 /// 只含两个分支（占位页面）的路由，用于单独验证 AppShell。
 GoRouter _twoBranchRouter() => GoRouter(

@@ -5,7 +5,7 @@ import 'package:ming_store/app/theme/app_theme.dart';
 import 'package:ming_store/core/providers/app_settings.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../helpers/test_app.dart';
 
 void main() {
   test('三档液态玻璃映射到 prism_ui 画质', () {

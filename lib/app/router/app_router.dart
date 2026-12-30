@@ -8,6 +8,7 @@ import 'package:ming_store/features/detail/presentation/action_run_detail_page.d
 import 'package:ming_store/features/detail/presentation/actions_page.dart';
 import 'package:ming_store/features/detail/presentation/code_browser_page.dart';
 import 'package:ming_store/features/detail/presentation/commit_detail_page.dart';
+import 'package:ming_store/features/detail/presentation/commits_page.dart';
 import 'package:ming_store/features/detail/presentation/contributors_page.dart';
 import 'package:ming_store/features/detail/presentation/file_viewer_page.dart';
 import 'package:ming_store/features/detail/presentation/issue_detail_page.dart';

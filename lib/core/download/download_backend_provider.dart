@@ -14,7 +14,11 @@ final downloadBackendProvider = Provider<DownloadBackend>((ref) {
 ///
 /// 原生侧点击通知会拉起 App；路由层可以监听此流跳转到下载管理页。
 final downloadNotificationTapProvider = StreamProvider<String>((ref) {
-  return ref.watch(downloadBackendProvider).events.whereType<
-    DownloadNotificationTapEvent
-  >().map((event) => event.taskId);
+  // Stream 没有 whereType，先用 where 过滤再 cast 到具体事件类型
+  return ref
+      .watch(downloadBackendProvider)
+      .events
+      .where((event) => event is DownloadNotificationTapEvent)
+      .cast<DownloadNotificationTapEvent>()
+      .map((event) => event.taskId);
 });

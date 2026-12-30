@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/database/app_database.dart';
 import 'package:ming_store/core/database/translation_cache_dao.dart';
 import 'package:ming_store/core/error/app_exception.dart';
+import 'package:ming_store/core/providers/database_provider.dart';
 import 'package:ming_store/core/translation/translation_models.dart';
 import 'package:ming_store/core/translation/translation_provider.dart';
 import 'package:ming_store/core/translation/translation_providers_notifier.dart';
@@ -126,7 +127,7 @@ void main() {
       container.dispose();
       container = createContainer(
         service: () => service,
-        providers: const <TranslationProviderConfig>[TranslationProviderConfig.deepSeek()],
+        providers: <TranslationProviderConfig>[TranslationProviderConfig.deepSeek()],
       );
       const request = TranslationRequest(text: 'hi', providerId: 'deepseek');
       await expectLater(

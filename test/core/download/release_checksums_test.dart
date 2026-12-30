@@ -2,12 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/download/release_checksums.dart';
 import 'package:ming_store/core/network/github_models.dart';
 
-ReleaseAsset asset(String name, {int size = 100, String url = 'https://github.com/o/r/d/$name'}) {
+ReleaseAsset asset(String name, {int size = 100, String? url}) {
   return ReleaseAsset(
     id: name.hashCode,
     name: name,
     size: size,
-    downloadUrl: url,
+    downloadUrl: url ?? 'https://github.com/o/r/d/$name',
     contentType: 'text/plain',
     createdAt: null,
     downloadCount: 0,

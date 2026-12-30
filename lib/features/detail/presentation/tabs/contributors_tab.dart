@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'package:ming_store/core/network/github_models.dart';
-import 'package:ming_store/shared/utils/format_utils.dart';
 import 'package:ming_store/shared/widgets/app_state_views.dart';
 import 'package:ming_store/shared/widgets/external_link.dart';
 import 'package:ming_store/features/detail/data/repo_list_providers.dart';
@@ -118,7 +117,7 @@ class ContributorCell extends StatelessWidget {
               ),
             ),
             Text(
-              DetailStrings.contributionsOf(formatCount(contributor.contributions)),
+              DetailStrings.contributionsOf(contributor.contributions),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,

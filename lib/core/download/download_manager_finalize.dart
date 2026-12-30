@@ -1,6 +1,9 @@
 part of 'download_manager.dart';
 
 /// 下载完成后的收尾：SHA-256 校验、写入 Library、清理旧版本文件。
+///
+/// 处于 mixin 依赖链的最底层：事件处理（收到 complete 事件）与启动恢复
+/// （重新校验 verifying 状态的任务）都通过 `on` 依赖这里并调用 [_finalize]。
 mixin _DownloadFinalization on Notifier<DownloadManagerState> {
   // 以下成员由 DownloadManager 提供
   Map<String, SpeedCalculator> get _speedCalculators;

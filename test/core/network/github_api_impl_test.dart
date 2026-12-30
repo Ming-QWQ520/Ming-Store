@@ -6,8 +6,8 @@ import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/core/network/github_api.dart';
 import 'package:ming_store/core/network/github_api_impl.dart';
 import 'package:ming_store/core/network/logging_interceptor.dart';
-import 'package:ming_store/test/core/fake_http_adapter.dart';
-import 'package:ming_store/test/core/github_fixtures.dart';
+import '../fake_http_adapter.dart';
+import '../github_fixtures.dart';
 
 const _fixedNow = '2026-12-31T12:00:00';
 

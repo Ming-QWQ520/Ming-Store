@@ -4,7 +4,7 @@ import 'package:ming_store/app/theme/app_glyphs.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../helpers/test_app.dart';
 
 /// 本项目用到的全部图标（新增图标时同步补充）。
 const List<Glyph> _all = <Glyph>[

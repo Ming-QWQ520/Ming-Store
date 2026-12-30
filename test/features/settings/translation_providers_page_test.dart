@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ming_store/app/router/app_pages.dart';
@@ -16,7 +17,7 @@ import 'package:ming_store/shared/l10n/common_strings.dart';
 import 'package:prism_ui/prism_ui.dart';
 import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
 
-import 'package:ming_store/test/helpers/test_app.dart';
+import '../../helpers/test_app.dart';
 
 const _custom = TranslationProviderConfig(
   id: 'custom',

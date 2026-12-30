@@ -2,7 +2,7 @@
 ///
 /// 网络异常、超时、服务端业务错误、解析错误分别映射到不同子类，
 /// UI 层通过 [AppException.userMessage] 展示友好文案，技术细节只进日志。
-sealed class AppException implements Exception {
+class AppException implements Exception {
   const AppException(this.userMessage, {this.cause, this.stackTrace});
 
   /// 可直接展示给用户的中文文案。
@@ -55,12 +55,16 @@ class ServerException extends AppException {
 class RateLimitException extends ServerException {
   const RateLimitException({
     required this.resetAt,
-    super.statusCode,
-    super.userMessage,
-    super.serverMessage,
+    int statusCode = 429,
+    String userMessage = '请求过于频繁，已触发 GitHub API 速率限制',
+    String? serverMessage,
     super.cause,
     super.stackTrace,
-  }) : super();
+  }) : super(
+         statusCode: statusCode,
+         userMessage: userMessage,
+         serverMessage: serverMessage,
+       );
 
   /// 配额重置时间（本地时间）。
   final DateTime resetAt;
@@ -75,12 +79,16 @@ class RateLimitException extends ServerException {
 /// 仓库私有或无权限访问（401 / 404 时的常见情况）。
 class AuthenticationException extends ServerException {
   const AuthenticationException({
+    int statusCode = 401,
     String userMessage = '该仓库为私有或无权访问，当前不支持私有仓库浏览',
-    super.statusCode,
-    super.serverMessage,
+    String? serverMessage,
     super.cause,
     super.stackTrace,
-  }) : super();
+  }) : super(
+         statusCode: statusCode,
+         userMessage: userMessage,
+         serverMessage: serverMessage,
+       );
 }
 
 /// 响应解析失败。
