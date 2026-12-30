@@ -101,7 +101,7 @@ class DownloadTaskTile extends ConsumerWidget {
     DownloadStatus.cancelled => AppGlyphs.close,
   };
 
-  double? _progressValue {
+  double? get _progressValue {
     if (task.status == DownloadStatus.completed || task.status == DownloadStatus.verifying) {
       return 1;
     }

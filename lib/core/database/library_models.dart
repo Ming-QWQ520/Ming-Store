@@ -28,7 +28,7 @@ class LibraryEntry {
     sha256: map['sha256'] as String? ?? '',
     downloadedAt: DateTime.tryParse(map['downloaded_at'] as String? ?? '') ??
         DateTime.fromMillisecondsSinceEpoch(0),
-    isApk: map['is_apk'] as num? == 1,
+    isApk: (map['is_apk'] as num?) == 1,
     sourceUrl: map['source_url'] as String? ?? '',
   );
 
