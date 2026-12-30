@@ -126,7 +126,7 @@ void main() {
     await tester.pumpWidget(
       await buildTestApp(
         child: const Center(child: DynamicIsland()),
-        overrides: [downloadManagerProvider.overrideWith((ref) => manager)],
+        overrides: [downloadManagerProvider.overrideWith(() => manager)],
       ),
     );
     await tester.pumpAndSettle();
