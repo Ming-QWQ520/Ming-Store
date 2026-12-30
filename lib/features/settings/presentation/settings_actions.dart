@@ -1,4 +1,3 @@
-// TextInputType 只由 services 导出，widgets.dart 不提供，需显式导入。
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
