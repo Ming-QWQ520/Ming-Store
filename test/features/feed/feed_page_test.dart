@@ -179,6 +179,9 @@ void main() {
     expect(api.count('listFeedRepositories'), 2);
     expect(find.byType(ErrorView), findsNothing);
     expect(find.text('ming/app0'), findsOneWidget);
+    // 横幅在错误态构建完成后的下一帧才入队显示，再推进两帧。
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
     expect(find.text(FeedStrings.refreshFailed), findsOneWidget);
 
     // Banner 的自动消失依赖 3.15s 定时器，推进时间以免测试结束时仍有挂起定时器。

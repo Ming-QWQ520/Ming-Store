@@ -66,7 +66,11 @@ void main() {
 
   /// 点击底部 Tab 并等待切换动画结束。
   Future<void> selectTab(WidgetTester tester, DetailTab tab) async {
-    await tester.tap(find.byKey(ValueKey<String>('detail-tab-${tab.name}')));
+    final finder = find.byKey(ValueKey<String>('detail-tab-${tab.name}'));
+    // Tab 栏可横向滚动，靠后的 Tab 在手机宽度下位于视口之外，先滚动到可见再点击。
+    await tester.ensureVisible(finder);
+    await tester.pump();
+    await tester.tap(finder);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
