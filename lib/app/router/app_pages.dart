@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'package:ming_store/app/router/route_paths.dart';
+
 /// 根 Navigator 的首个页面（承载 [AppShell]）。
 ///
 /// 使用 prism_ui 的 [HomeRoute]：页面自身不绘制底色（由外壳的 Surface 负责），
@@ -55,3 +57,15 @@ AppCardPage cardPage(GoRouterState state, Widget child) => AppCardPage(
 /// 按 [GoRouterState] 构造分支根页面（不自动画入场动画）。
 RootPage<void> branchPage(GoRouterState state, Widget child) =>
     RootPage<void>(key: state.pageKey, name: state.name, child: child);
+
+/// 返回上一页；当前页已是路由栈的第一个页面（例如通过深链直接打开）时回到首页。
+///
+/// go_router 的 `context.pop()` 在没有可返回的页面时会抛出 GoError，
+/// 所有带返回按钮的页面都应经由这里返回。
+void popOrGoHome(BuildContext context) {
+  if (context.canPop()) {
+    context.pop();
+  } else {
+    context.go(RoutePaths.feed);
+  }
+}

@@ -59,7 +59,8 @@ abstract final class GitHubSearchQuery {
       buffer.write(' created:>${formatDate(createdAfter)}');
     }
     if (pushedAfter != null) buffer.write(' pushed:>${formatDate(pushedAfter)}');
-    return buffer.toString();
+    // 关键词为空时只剩限定词，去掉拼接产生的前导空格。
+    return buffer.toString().trim();
   }
 
   /// 搜索排序参数；`bestMatch` 是 GitHub 默认值，不传才能命中默认相关性排序。

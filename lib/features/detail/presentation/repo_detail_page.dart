@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'package:ming_store/app/router/app_pages.dart';
 import 'package:ming_store/app/router/route_paths.dart';
 import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/shared/widgets/app_state_views.dart';
@@ -81,7 +82,8 @@ class _RepoDetailPageState extends ConsumerState<RepoDetailPage>
         builder: (context) => AppBar(
           leading: IconButton(
             tooltip: DetailStrings.back,
-            onPressed: () => context.pop(),
+            // 通过深链直接打开时没有上一页，此时回到首页而不是抛出 GoError。
+            onPressed: () => popOrGoHome(context),
             icon: GlyphIcon(Glyphs.backFor(defaultTargetPlatform)),
           ),
           title: Text(
@@ -120,7 +122,10 @@ class _RepoDetailPageState extends ConsumerState<RepoDetailPage>
               controller: _tabs,
               children: [
                 for (final tab in DetailTab.values)
-                  _buildTab(tab, repoDetail, branch),
+                  _KeepAliveTab(
+                    key: ValueKey<String>('detail-keepalive-${tab.name}'),
+                    child: _buildTab(tab, repoDetail, branch),
+                  ),
               ],
             ),
           ),
@@ -180,5 +185,32 @@ class _RepoDetailPageState extends ConsumerState<RepoDetailPage>
               context.push(RoutePaths.stargazers(owner, repoName)),
         );
     }
+  }
+}
+
+/// 保活的 Tab 页面。
+///
+/// [TabBarView] 只保留视口附近的页面，切走的页面会被销毁重建，页面内的滚动位置
+/// 与本地状态（原文 / 译文选择等）随之丢失。这里把访问过的页面保活：未访问过的
+/// 页面仍然按需构建，访问过之后保留滚动位置与状态（各 Tab 的数据本身由保活的
+/// Provider 缓存）。
+class _KeepAliveTab extends StatefulWidget {
+  const _KeepAliveTab({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeepAliveTab> createState() => _KeepAliveTabState();
+}
+
+class _KeepAliveTabState extends State<_KeepAliveTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }

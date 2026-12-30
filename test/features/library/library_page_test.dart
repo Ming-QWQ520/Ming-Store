@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -90,11 +91,12 @@ void main() {
   late InMemoryLibraryRepository repository;
   late FakeDownloadManager manager;
 
-  /// [hasUpdateFor] 返回 true 的仓库会被报告为有新版本。
+  /// [hasUpdateFor] 返回 true 的仓库会被报告为有新版本；[checksumsFor] 决定校验表的来源。
   Future<void> pumpPage(
     WidgetTester tester, {
     required List<LibraryEntry> entries,
     bool Function(String owner, String repo)? hasUpdateFor,
+    Future<Map<String, String>> Function(ReleaseInfo release)? checksumsFor,
     List<Override> extraOverrides = const [],
   }) async {
     usePhoneWindowSize(tester);
@@ -105,7 +107,11 @@ void main() {
       libraryEntriesProvider.overrideWith((ref) async => repository.getAll()),
       downloadManagerProvider.overrideWith(() => manager),
       downloadManagerReadyProvider.overrideWith((ref) async {}),
-      releaseChecksumsProvider.overrideWith((ref, release) async => {'app.apk': 'abc'}),
+      releaseChecksumsProvider.overrideWith(
+        (ref, release) => checksumsFor == null
+            ? Future.value({'app.apk': 'abc'})
+            : checksumsFor(release),
+      ),
       updateCheckProvider.overrideWith((ref, args) async {
         final hasUpdate = hasUpdateFor?.call(args.$1, args.$2) ?? false;
         return UpdateCheckResult(
@@ -199,6 +205,47 @@ void main() {
     );
     await settle(tester);
     expect(manager.calls, isEmpty);
+  });
+
+  testWidgets('校验值在确认之后才返回时仍会带上，等待期间校验表 Provider 不会被回收', (tester) async {
+    // 校验文件需要联网获取，通常在用户阅读确认框之后才返回；
+    // releaseChecksumsProvider 是 autoDispose 的，若读取 .future 后不再有监听者，
+    // 它会在请求返回前被销毁并让更新流程以 ProviderDisposedException 中断
+    final checksums = Completer<Map<String, String>>();
+    await pumpPage(
+      tester,
+      entries: [entry('ming', 'app', 'app.apk')],
+      hasUpdateFor: (owner, repo) => true,
+      checksumsFor: (release) => checksums.future,
+    );
+    await tester.tap(find.text(LibraryStrings.update));
+    await settle(tester);
+    await tester.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text(UpdateStrings.confirmButton)),
+    );
+    await settle(tester);
+    expect(manager.calls, isEmpty, reason: '校验值尚未返回，先不入队');
+
+    checksums.complete({'app.apk': 'abc'});
+    await settle(tester);
+    expect(manager.calls, ['enqueue:ming/app/app.apk@v2.0.0:abc']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('校验表中的文件名带目录前缀时仍能匹配到资产', (tester) async {
+    await pumpPage(
+      tester,
+      entries: [entry('ming', 'app', 'app.apk')],
+      hasUpdateFor: (owner, repo) => true,
+      checksumsFor: (release) async => {'dist/app.apk': 'abc'},
+    );
+    await tester.tap(find.text(LibraryStrings.update));
+    await settle(tester);
+    await tester.tap(
+      find.descendant(of: find.byType(AlertDialog), matching: find.text(UpdateStrings.confirmButton)),
+    );
+    await settle(tester);
+    expect(manager.calls, ['enqueue:ming/app/app.apk@v2.0.0:abc']);
   });
 
   testWidgets('删除需确认：删除记录、取消对应下载任务并删除文件', (tester) async {

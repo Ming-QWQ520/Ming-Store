@@ -126,18 +126,17 @@ class IssueList extends _$IssueList {
     return PagedState.fromPage(page);
   }
 
-  Future<Page<GitHubIssue>> _fetch(int page) async => pageFromList(
-    await ref.read(githubApiProvider).listIssues(
-      owner: owner,
-      repo: repo,
-      state: issueState,
-      labels: labels.isEmpty ? null : labels,
-      sort: sort,
-      page: page,
-      perPage: listPageSize,
-    ),
-    page,
-  );
+  Future<Page<GitHubIssue>> _fetch(int page) => ref
+      .read(githubApiProvider)
+      .listIssues(
+        owner: owner,
+        repo: repo,
+        state: issueState,
+        labels: labels.isEmpty ? null : labels,
+        sort: sort,
+        page: page,
+        perPage: listPageSize,
+      );
 
   Future<void> loadMore() => appendPage<GitHubIssue>(
     current: state,

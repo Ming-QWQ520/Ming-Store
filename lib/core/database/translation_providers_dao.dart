@@ -39,13 +39,26 @@ class TranslationProvidersDao {
         });
       });
 
+  /// 新增或替换单个供应商。
+  ///
+  /// 不用 `INSERT OR REPLACE`：它会删除旧行再插入新行，rowid 随之改变，
+  /// 而 [loadAll] 按 rowid 排序，编辑过的供应商重启后会跑到列表末尾。
   Future<void> upsert(TranslationProviderConfig config) => guardStorage(() async {
     final db = await _appDatabase.database;
-    await db.insert(
-      AppDatabase.tableTranslationProviders,
-      <String, Object?>{'id': config.id, 'json': _encode(config)},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.transaction((txn) async {
+      final updated = await txn.update(
+        AppDatabase.tableTranslationProviders,
+        <String, Object?>{'json': _encode(config)},
+        where: 'id = ?',
+        whereArgs: <Object?>[config.id],
+      );
+      if (updated == 0) {
+        await txn.insert(
+          AppDatabase.tableTranslationProviders,
+          <String, Object?>{'id': config.id, 'json': _encode(config)},
+        );
+      }
+    });
   });
 
   Future<void> delete(String id) => guardStorage(() async {

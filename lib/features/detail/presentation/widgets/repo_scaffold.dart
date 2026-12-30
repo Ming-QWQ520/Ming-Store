@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:go_router/go_router.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+import 'package:ming_store/app/router/app_pages.dart';
 import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/shared/widgets/external_link.dart';
 import 'package:ming_store/shared/widgets/repo_card.dart';
@@ -49,7 +49,8 @@ class RepoScaffold extends StatelessWidget {
         builder: (context) => AppBar(
           leading: IconButton(
             tooltip: DetailStrings.back,
-            onPressed: () => context.pop(),
+            // 通过深链直接打开时没有上一页，此时回到首页而不是抛出 GoError。
+            onPressed: () => popOrGoHome(context),
             icon: GlyphIcon(Glyphs.backFor(defaultTargetPlatform)),
           ),
           title: Text(title),

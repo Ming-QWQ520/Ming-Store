@@ -54,7 +54,8 @@ int? intPathParameter(GoRouterState state, String name) =>
 ///
 /// - `/` → 首页；
 /// - owner / repo 为空 → 首页；
-/// - `number` / `runId` 不是整数 → 对应列表页。
+/// - `number` 不是整数 → 对应的议题 / 拉取请求列表页；
+/// - `runId` 不是整数 → 操作列表页。
 FutureOr<String?> redirectAppRoute(BuildContext context, GoRouterState state) {
   if (state.uri.path == '/') return RoutePaths.feed;
 
@@ -66,7 +67,11 @@ FutureOr<String?> redirectAppRoute(BuildContext context, GoRouterState state) {
     return RoutePaths.feed;
   }
   if (params.containsKey('number') && intPathParameter(state, 'number') == null) {
-    return RoutePaths.issues(owner!, repo!);
+    // `number` 同时出现在议题与拉取请求的详情路径中，按路径区分要退回的列表页。
+    final isPull = state.uri.path.contains('/pulls/');
+    return isPull
+        ? RoutePaths.pulls(owner!, repo!)
+        : RoutePaths.issues(owner!, repo!);
   }
   if (params.containsKey('runId') && intPathParameter(state, 'runId') == null) {
     return RoutePaths.actions(owner!, repo!);

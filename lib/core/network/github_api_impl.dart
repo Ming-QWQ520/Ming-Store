@@ -132,8 +132,9 @@ class GitHubApiImpl extends GitHubApi with _IssueEndpoints {
         .map(GitHubRepo.fromJson)
         .toList(growable: false);
     final total = data['total_count'];
+    // 搜索接口最多返回前 1000 条：之后的页 total_count 仍然很大但 items 为空，必须视为没有下一页。
     final hasMore = total is num && total >= 0
-        ? pageNumber * size < total
+        ? items.isNotEmpty && pageNumber * size < total
         : items.length >= size;
     return Page<GitHubRepo>(
       items: items,

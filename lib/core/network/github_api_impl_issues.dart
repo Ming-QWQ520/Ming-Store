@@ -8,7 +8,7 @@ mixin _IssueEndpoints on GitHubApi {
   GitHubRequester get _requester;
 
   @override
-  Future<List<GitHubIssue>> listIssues({
+  Future<Page<GitHubIssue>> listIssues({
     required String owner,
     required String repo,
     IssueStateFilter state = IssueStateFilter.open,
@@ -28,11 +28,17 @@ mixin _IssueEndpoints on GitHubApi {
       },
       'issues',
     );
-    // issues 接口会把 PR 一并返回，这里只保留真正的 Issue。
-    return items
-        .map(GitHubIssue.fromJson)
-        .where((issue) => !issue.isPullRequest)
-        .toList(growable: false);
+    // issues 接口会把 PR 一并返回，这里只保留真正的 Issue；
+    // 是否还有下一页必须按过滤前的原始条数判断。
+    return Page<GitHubIssue>(
+      items: items
+          .map(GitHubIssue.fromJson)
+          .where((issue) => !issue.isPullRequest)
+          .toList(growable: false),
+      page: page,
+      perPage: perPage,
+      hasMore: items.length >= perPage,
+    );
   }
 
   @override
@@ -70,7 +76,8 @@ mixin _IssueEndpoints on GitHubApi {
       '/repos/$owner/$repo/pulls',
       <String, Object?>{
         'state': state.name,
-        'sort': _issueSort(sort),
+        // pulls 接口不支持 sort=comments（会返回 422）；popularity 即按评论数排序。
+        'sort': sort == IssueSort.comments ? 'popularity' : _issueSort(sort),
         'direction': 'desc',
         ...GitHubRequester.paging(page, perPage),
       },

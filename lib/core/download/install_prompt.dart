@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/core/download/apk_installer.dart';
+import 'package:ming_store/core/download/download_manager.dart';
+import 'package:ming_store/core/download/download_models.dart';
 import 'package:ming_store/core/download/l10n/download_strings.dart';
+import 'package:ming_store/core/error/app_exception.dart';
 
 /// 弹出带单个按钮的提示框。
 Future<void> showMessageDialog(
@@ -79,5 +83,40 @@ Future<bool> promptInstallApk({
       message: error.userMessage,
     );
     return false;
+  }
+}
+
+/// 下载状态变化时，为刚完成且尚未提示过的 APK 弹出安装确认（规范 5.5 第 5 步）。
+///
+/// 下载页与 Library 页都监听下载状态；通过 [DownloadManager.claimInstallPrompt] 保证
+/// 只有一处弹窗，否则两个页面同时存活（底部导航的 IndexedStack）时会连弹两个确认框。
+void promptInstallForCompleted({
+  required WidgetRef ref,
+  required BuildContext context,
+  required DownloadManagerState? previous,
+  required DownloadManagerState next,
+}) {
+  final before = previous?.tasks ?? const <DownloadTaskInfo>[];
+  final manager = ref.read(downloadManagerProvider.notifier);
+  for (final task in next.tasks) {
+    if (!task.isApk || task.status != DownloadStatus.completed || task.installPrompted) {
+      continue;
+    }
+    final wasCompleted = before.any(
+      (old) => old.id == task.id && old.status == DownloadStatus.completed,
+    );
+    if (wasCompleted) continue;
+    if (!manager.claimInstallPrompt(task.id)) continue;
+    final path = task.localPath;
+    if (path == null) continue;
+    unawaited(
+      promptInstallApk(
+        context: context,
+        ref: ref,
+        fileName: task.fileName,
+        localPath: path,
+        verified: task.isVerified,
+      ),
+    );
   }
 }

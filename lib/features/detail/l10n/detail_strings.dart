@@ -53,6 +53,8 @@ abstract final class DetailStrings {
   static const release = '发布版本';
   static const downloadQueued = '已加入下载队列';
   static const checksumFailed = '校验值获取失败，将不校验直接下载';
+  static const releaseLoadFailed = '获取发布信息失败';
+  static const updateCheckFailed = '检查更新失败';
   static const prerelease = '预发布';
   static const downloadsCount = '下载次数';
 
@@ -95,6 +97,12 @@ abstract final class DetailStrings {
   static const noChanges = '没有文件变更';
   static const binaryFileHint = '二进制文件，无法显示差异';
   static const patchTooLargeHint = '差异过大，GitHub 未返回内容';
+  static const changeAdded = '新增';
+  static const changeModified = '修改';
+  static const changeRemoved = '删除';
+  static const changeRenamed = '重命名';
+  static const changeCopied = '复制';
+  static const changeChanged = '变更';
 
   // 代码
   static const noFiles = '空目录';

@@ -121,6 +121,49 @@ void main() {
       final result = protector.protect('line1\r\nline2');
       expect(result.text, 'line1\nline2');
     });
+
+    test('链接地址含成对括号时整体保护，不留下裸露的右括号', () {
+      final result = protector.protect('See [Wiki](https://en.wikipedia.org/wiki/Foo_(bar)) now');
+      expect(result.text, 'See [Wiki]⟦MS0⟧ now');
+      expect(result.placeholders[0], '(https://en.wikipedia.org/wiki/Foo_(bar))');
+      expect(protector.restore('参见[维基]⟦MS0⟧'), '参见[维基](https://en.wikipedia.org/wiki/Foo_(bar))');
+
+      final titled = protector.protect('a [t](https://x.com/p_(q)_(r) "title") b');
+      expect(titled.placeholders[0], '(https://x.com/p_(q)_(r) "title")');
+    });
+
+    test('裸链接中的成对括号属于链接，包裹整个链接的括号不属于', () {
+      final result = protector.protect('Go to https://x.com/a_(b) and (see https://y.com/c).');
+      expect(result.text, 'Go to ⟦MS0⟧ and (see ⟦MS1⟧).');
+      expect(result.placeholders, <int, String>{
+        0: 'https://x.com/a_(b)',
+        1: 'https://y.com/c',
+      });
+    });
+
+    test('引用式链接定义、完整 / 折叠 / 快捷引用的引用键不被翻译', () {
+      const markdown = '[GitHub]: https://github.com "GH"\n\n'
+          'See [the site][github], [GitHub][], and [GitHub]. Also [note] stays.';
+      final result = protector.protect(markdown);
+      // 定义行整体保护；引用键大小写不敏感；未定义的 [note] 按普通文本处理。
+      expect(result.text, '⟦MS0⟧\n\nSee [the site]⟦MS1⟧, ⟦MS2⟧, and ⟦MS3⟧. Also [note] stays.');
+      expect(result.placeholders[0], '[GitHub]: https://github.com "GH"');
+      expect(result.placeholders[1], '[github]');
+      expect(result.placeholders[2], '[GitHub][]');
+      expect(result.placeholders[3], '[GitHub]');
+      expect(
+        protector.restore('⟦MS0⟧\n\n参见[网站]⟦MS1⟧、⟦MS2⟧ 与 ⟦MS3⟧。另有 [备注]。'),
+        '[GitHub]: https://github.com "GH"\n\n参见[网站][github]、[GitHub][] 与 [GitHub]。另有 [备注]。',
+      );
+    });
+
+    test('占位符可以嵌套：图片 alt 含行内代码时逐层还原', () {
+      const markdown = '![`x`](https://img.example.com/badge) and <b>`y`</b>';
+      final result = protector.protect(markdown);
+      expect(result.text, '⟦MS2⟧ and ⟦MS3⟧⟦MS1⟧⟦MS4⟧');
+      expect(result.placeholders[2], '![⟦MS0⟧](https://img.example.com/badge)');
+      expect(protector.restore(result.text), markdown);
+    });
   });
 
   group('restore', () {
@@ -185,6 +228,68 @@ void main() {
       const markdown = 'x [a](http://1) y ![b](http/2.png) `c` <i>d</i> http://3\n```\ne\n```';
       final result = protector.protect(markdown);
       expect(protector.restore(result.text), markdown);
+    });
+
+    test('原文自带 ⟦MSn⟧ 字面量时不会与占位符冲突', () {
+      const markdown = '```text\n⟦MS0⟧\n```\n\nOur tool uses ⟦MS0⟧ tokens and [docs](https://x.y).';
+      final result = protector.protect(markdown);
+      // 字面量按普通文本留给模型，生成的编号避开 0。
+      expect(result.text, '⟦MS1⟧\n\nOur tool uses ⟦MS0⟧ tokens and [docs]⟦MS2⟧.');
+      expect(result.placeholders.keys, isNot(contains(0)));
+      expect(
+        protector.restore('⟦MS1⟧\n\n我们的工具使用 ⟦MS0⟧ 标记与[文档]⟦MS2⟧。'),
+        '```text\n⟦MS0⟧\n```\n\n我们的工具使用 ⟦MS0⟧ 标记与[文档](https://x.y)。',
+      );
+    });
+
+    test('表格被删除或列数改变时抛出异常，仅调整对齐样式则通过', () {
+      protector.protect('| a | b |\n|---|---|\n| 1 | 2 |');
+      expect(
+        () => protector.restore('- a: 1\n- b: 2'),
+        throwsA(isA<TranslationException>()),
+      );
+      expect(
+        () => protector.restore('| A | B |\n|---|---|---|\n| 1 | 2 |'),
+        throwsA(isA<TranslationException>()),
+      );
+      expect(
+        protector.restore('| A | B |\n| :--- | ---: |\n| 1 | 2 |'),
+        '| A | B |\n| :--- | ---: |\n| 1 | 2 |',
+      );
+    });
+
+    test('分隔线与代码块内的表格分隔行不计入表格校验', () {
+      const markdown = '---\n\n```\n|---|---|\n```\n\n| only |\n|---|\n| 1 |';
+      final result = protector.protect(markdown);
+      expect(protector.restore(result.text), markdown);
+      // 新增一个表格同样视为结构变化。
+      expect(
+        () => protector.restore('${result.text}\n\n| x |\n|---|'),
+        throwsA(isA<TranslationException>()),
+      );
+    });
+
+    test('编号溢出或指向不存在的占位符时抛出 TranslationException', () {
+      protector.protect('plain');
+      expect(
+        () => protector.restore('⟦MS99999999999999999999⟧'),
+        throwsA(
+          isA<TranslationException>().having(
+            (e) => e.userMessage,
+            'userMessage',
+            MarkdownProtector.corruptedMessage,
+          ),
+        ),
+      );
+      expect(() => protector.restore('⟦MS0⟧'), throwsA(isA<TranslationException>()));
+    });
+
+    test('模型输出使用 CRLF 时仍能通过结构校验', () {
+      protector.protect('| a | b |\n|---|---|\n| 1 | 2 |');
+      expect(
+        protector.restore('| A | B |\r\n|---|---|\r\n| 1 | 2 |'),
+        '| A | B |\n|---|---|\n| 1 | 2 |',
+      );
     });
   });
 }

@@ -12,8 +12,10 @@ part 'release_checksums.g.dart';
 /// 校验文件的最大体积：超过 1MB 的“校验文件”几乎一定是误判（如同名的大附件）。
 const int maxChecksumAssetBytes = 1024 * 1024;
 
+/// 校验文件的常见命名：`checksums.txt`、`SHA256SUMS`、`sha256sum.txt`、
+/// `manifest.sha256`、`hashes.txt` 等。只匹配 SHA-256，MD5 / SHA-1 / SHA-512 的校验文件不参与。
 final RegExp _checksumNamePattern = RegExp(
-  r'checksums|sha256sums|checksum|manifest\.sha256|hashes',
+  r'checksum|sha256sum|sha256\.txt|manifest\.sha256|hashes',
   caseSensitive: false,
 );
 
@@ -69,6 +71,41 @@ Future<Map<String, String>> releaseChecksums(Ref ref, ReleaseInfo release) async
     debugPrint('下载校验文件 ${asset.name} 失败：$error');
     return const <String, String>{};
   }
+}
+
+/// 在保持 [releaseChecksumsProvider] 存活的前提下读取 Release 的校验表。
+///
+/// 该 Provider 是 autoDispose 的：`ref.read(provider.future)` 返回后就没有任何监听者，
+/// Provider 会在网络请求返回之前被销毁，拿到的 Future 以 `ProviderDisposedException`
+/// 失败。这里显式监听到 Future 完成为止，确保等待期间 Provider 不会被回收。
+Future<Map<String, String>> loadReleaseChecksums(
+  ProviderContainer container,
+  ReleaseInfo release,
+) async {
+  final link = container.listen(releaseChecksumsProvider(release), (previous, next) {});
+  try {
+    return await container.read(releaseChecksumsProvider(release).future);
+  } finally {
+    link.close();
+  }
+}
+
+/// 从校验表中取出 [fileName] 的 SHA-256。
+///
+/// 优先按文件名精确匹配；校验文件里的路径带目录前缀（如 `dist/app.apk`，上传 Release
+/// 资产时被拍平）时退回按文件名部分匹配。同名匹配到多个不同哈希时无法判断，返回 null。
+String? sha256ForAsset(Map<String, String> checksums, String fileName) {
+  final exact = checksums[fileName];
+  if (exact != null) return exact;
+  String? matched;
+  for (final entry in checksums.entries) {
+    // 统一分隔符后取最后一段，Windows 上生成的校验文件可能使用反斜杠
+    final normalized = entry.key.replaceAll('\\', '/');
+    if (normalized.substring(normalized.lastIndexOf('/') + 1) != fileName) continue;
+    if (matched != null && matched != entry.value) return null;
+    matched = entry.value;
+  }
+  return matched;
 }
 
 /// 在 Release 资产中找出疑似 SHA-256 校验文件的资产。

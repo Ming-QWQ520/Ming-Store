@@ -17,9 +17,11 @@ AppException mapGitHubError(DioException error) {
   final headers = response?.headers;
   final serverMessage = _serverMessage(response?.data);
 
+  // 二级速率限制可能返回 403 且不带 x-ratelimit-remaining: 0，只带 retry-after。
   if (status == 403 || status == 429) {
     final remaining = _header(headers, 'x-ratelimit-remaining');
-    if (status == 429 || remaining == '0') {
+    final retryAfter = _header(headers, 'retry-after');
+    if (status == 429 || remaining == '0' || retryAfter != null) {
       return RateLimitException(
         resetAt: _resetTime(headers),
         statusCode: status,

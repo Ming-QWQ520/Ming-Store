@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:go_router/go_router.dart';
 import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 
-import 'package:ming_store/app/router/route_paths.dart';
+import 'package:ming_store/app/router/app_pages.dart';
 import 'package:ming_store/app/theme/app_glyphs.dart';
 import 'package:ming_store/shared/l10n/common_strings.dart';
 
@@ -57,21 +56,12 @@ class SettingsScaffold extends StatelessWidget {
           data: IconButtonData(
             glyph: Glyphs.backFor(defaultTargetPlatform),
             tooltip: CommonStrings.back,
-            onPressed: () => _goBack(context),
+            onPressed: () => popOrGoHome(context),
           ),
         ),
       ),
       title: Text(title),
     );
-  }
-
-  /// 有上级页面时返回，否则回到首页（该页可能是通过深链直接打开的）。
-  static void _goBack(BuildContext context) {
-    if (context.canPop()) {
-      context.pop();
-    } else {
-      context.go(RoutePaths.feed);
-    }
   }
 }
 

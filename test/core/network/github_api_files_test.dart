@@ -68,6 +68,32 @@ void main() {
       final exception = await captureAppException(() => create().getReadme(owner: 'o', repo: 'r'));
       expect(exception, isA<ParseException>());
     });
+
+    test('超过 1 MB（无 base64 内容）时回退到 download_url', () async {
+      adapter = FakeHttpAdapter.sequence(<FakeHandler>[
+        FakeHttpAdapter.json(<String, Object?>{
+          'name': 'README.md',
+          'type': 'file',
+          'content': '',
+          'encoding': 'none',
+          'download_url': _downloadUrl,
+        }),
+        FakeHttpAdapter.text('# huge readme\n'),
+      ]);
+      final api = create(token: 'tok');
+      expect(await api.getReadme(owner: 'o', repo: 'r'), '# huge readme\n');
+      expect(adapter.requests, hasLength(2));
+      expect(adapter.requests.last.uri.toString(), 'https://gh-proxy.com/$_downloadUrl');
+      expect(adapter.requests.last.headers['authorization'], isNull);
+    });
+
+    test('带 UTF-8 BOM 的 README 会剥离 BOM', () async {
+      adapter = FakeHttpAdapter.json(<String, Object?>{
+        'content': base64Encode(<int>[0xEF, 0xBB, 0xBF, ...utf8.encode('# 标题\n')]),
+        'encoding': 'base64',
+      });
+      expect(await create().getReadme(owner: 'o', repo: 'r'), '# 标题\n');
+    });
   });
 
   group('readFileText', () {
@@ -183,6 +209,11 @@ void main() {
 
       await api.listContents(owner: 'o', repo: 'r', path: 'dir with space/a b.dart');
       expect(adapter.requests.last.path, '/repos/o/r/contents/dir%20with%20space/a%20b.dart');
+
+      // `#`、中文、`?` 都按段编码，不会被误当成 fragment / query。
+      await api.listContents(owner: 'o', repo: 'r', path: 'c#1/中文.dart?x');
+      expect(adapter.requests.last.path, '/repos/o/r/contents/c%231/%E4%B8%AD%E6%96%87.dart%3Fx');
+      expect(adapter.requests.last.queryParameters, isEmpty);
     });
   });
 }

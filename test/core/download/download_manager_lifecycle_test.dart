@@ -106,6 +106,17 @@ void main() {
   });
 
   group('进度节流', () {
+    test('总大小未知时速度采用下载器上报的值，不会被本地采样拖向 0', () async {
+      final id = await manager.enqueue(owner: 'o', repo: 'r', url: _url, fileName: 'a.apk');
+      final backend = DownloadTestEnv.backend;
+      // 服务端未声明 Content-Length：进度里没有字节数，无法本地推算速度
+      backend.emitProgress(id, 0.1, networkSpeedBytesPerSecond: 2000);
+      backend.emitProgress(id, 0.2, networkSpeedBytesPerSecond: 2000);
+      backend.emitProgress(id, 0.3, networkSpeedBytesPerSecond: 2000);
+      await settle();
+      expect(taskOf(id).speedBytesPerSecond, 2000);
+      expect(taskOf(id).progress, 0.3);
+    });
     test('500ms 内的多次进度只应用最后一次', () async {
       final id = await manager.enqueue(owner: 'o', repo: 'r', url: _url, fileName: 'a.apk');
       final backend = DownloadTestEnv.backend;
@@ -169,6 +180,27 @@ void main() {
       final state = container.read(downloadManagerProvider);
       expect(state.tasks.map((t) => t.id), [other]);
       expect(DownloadTestEnv.backend.cancelled, [id]);
+    });
+
+    test('removeTasksForFile 也会取消已暂停的任务（后端仍保留着可继续的记录）', () async {
+      final id = await manager.enqueue(owner: 'o', repo: 'r', url: _url, fileName: 'app.apk');
+      await manager.pause(id);
+      await manager.removeTasksForFile(owner: 'o', repo: 'r', fileName: 'app.apk');
+      expect(container.read(downloadManagerProvider).tasks, isEmpty);
+      expect(DownloadTestEnv.backend.cancelled, [id]);
+    });
+
+    test('claimInstallPrompt 只有第一次认领成功', () async {
+      final id = await manager.enqueue(owner: 'o', repo: 'r', url: _url, fileName: 'a.apk');
+      expect(manager.claimInstallPrompt(id), isTrue);
+      expect(taskOf(id).installPrompted, isTrue);
+      final before = container.read(downloadManagerProvider);
+      expect(manager.claimInstallPrompt(id), isFalse, reason: '已标记过不再重复认领');
+      expect(identical(container.read(downloadManagerProvider), before), isTrue);
+      expect(manager.claimInstallPrompt('missing'), isFalse);
+      // 兼容旧接口：重复标记没有副作用
+      await manager.markInstallPrompted(id);
+      expect(identical(container.read(downloadManagerProvider), before), isTrue);
     });
   });
 

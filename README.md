@@ -59,7 +59,7 @@ Ming-Store 是一款偏向中国大陆用户的 GitHub 项目浏览器。交互�
 - **状态管理**：`flutter_riverpod` + `riverpod_annotation`（`@riverpod` 代码生成，`build_runner` 在 CI 中运行），依赖注入统一通过 `ProviderScope` 完成。
 - **UI**：不限定设计体系；视觉、悬浮导航栏、设置样式与液态玻璃效果以 [FlClash](https://github.com/concord-net/FlClash) 为硬性参照，底层采用 FlClash 同款组件库 [prism_ui](https://pub.dev/packages/prism_ui)（`NavigationDock` / `LiquidGlassHost` / `LiquidGlassScope`）。
 - **存储**：sqflite（下载记录、翻译缓存、供应商配置、收藏、浏览历史）+ shared_preferences（设置）。
-- **下载**：background_downloader（前台服务 / 通知栏 / 断点续传）+ crypto（SHA-256）。
+- **下载**：background_downloader（前台服务 / 每任务通知栏进度 / 断点续传）+ flutter_local_notifications（汇总通知：“已完成 X / 总计 Y”与“暂停全部 / 继续全部”动作）+ crypto（SHA-256）。
 - **Markdown**：flutter_markdown + re_highlight（代码高亮），图片同样经 gh-proxy 加速。
 
 ```

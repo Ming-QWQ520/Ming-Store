@@ -49,12 +49,16 @@ void main() {
       final described = LoggingInterceptor.describeHeaders(<String, dynamic>{
         'Authorization': 'Bearer secret',
         'x-api-key': 'k',
+        'X-Auth-Token': 'custom-secret',
         'Accept': 'application/json',
       });
       expect(described, contains('authorization: ***'));
       expect(described, contains('x-api-key: ***'));
+      // 用户为翻译供应商自定义的鉴权头不在任何黑名单里，也必须被脱敏。
+      expect(described, contains('x-auth-token: ***'));
       expect(described, contains('accept: application/json'));
       expect(described, isNot(contains('secret')));
+      expect(described, isNot(contains('custom-secret')));
     });
   });
 
@@ -96,6 +100,13 @@ void main() {
       expect(partial.hasMore, isFalse);
     });
 
+    test('超过 1000 条上限的空页：total_count 再大也没有下一页', () async {
+      adapter = FakeHttpAdapter.json(searchResult(const <Object?>[], totalCount: 50000));
+      final page = await create().searchRepositories(query: 'flutter', page: 51, perPage: 20);
+      expect(page.items, isEmpty);
+      expect(page.hasMore, isFalse);
+    });
+
     test('搜索关键词与限定词拼入 q，bestMatch 不传 sort', () async {
       adapter = FakeHttpAdapter.json(searchResult(const <Object?>[]));
       await create().searchRepositories(
@@ -116,6 +127,12 @@ void main() {
       expect(query.containsKey('sort'), isFalse);
       expect(query['order'], 'asc');
       expect(query['page'], 3);
+    });
+
+    test('关键词为空时 q 不带前导空格', () async {
+      adapter = FakeHttpAdapter.json(searchResult(const <Object?>[]));
+      await create().searchRepositories(query: '  ', language: 'Dart');
+      expect(adapter.requests.single.queryParameters['q'], 'language:Dart');
     });
 
     test('搜索排序映射为 stars / forks / updated', () async {
@@ -234,6 +251,22 @@ void main() {
       expect(exception, isA<ServerException>());
       expect(exception, isNot(isA<RateLimitException>()));
       expect((exception as ServerException).serverMessage, 'Resource not accessible');
+    });
+
+    test('403 + retry-after（二级速率限制，无 remaining 头）→ RateLimitException', () async {
+      adapter = FakeHttpAdapter(
+        (_, _) => FakeHttpAdapter.jsonResponse(
+          const <String, Object?>{'message': 'You have exceeded a secondary rate limit'},
+          statusCode: 403,
+          headers: <String, List<String>>{'retry-after': <String>['30']},
+        ),
+      );
+      final before = DateTime.now();
+      final exception = await captureAppException(() => create().getRepo('o', 'r'));
+      expect(exception, isA<RateLimitException>());
+      final rateLimit = exception as RateLimitException;
+      expect(rateLimit.statusCode, 403);
+      expect(rateLimit.resetAt.isBefore(before.add(const Duration(seconds: 29))), isFalse);
     });
 
     test('404 → 仓库不存在或为私有仓库', () async {

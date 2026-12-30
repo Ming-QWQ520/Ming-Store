@@ -71,7 +71,11 @@ void main() {
     test('完整字段解析', () {
       final repo = GitHubRepo.fromJson(_repoJson());
       expect(repo.fullName, 'octocat/hello');
+      expect(repo.description, 'demo');
       expect(repo.ownerLogin, 'octocat');
+      expect(repo.stargazersCount, 80);
+      expect(repo.watchersCount, 80);
+      expect(repo.openIssuesCount, 0);
       expect(repo.topics, <String>['dart', 'demo']);
       expect(repo.license.displayName, 'MIT');
       expect(repo.createdAt?.year, 2024);

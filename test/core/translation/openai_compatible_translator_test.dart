@@ -84,6 +84,16 @@ void main() {
       expect(OpenAiCompatibleTranslator.systemPrompt('en'), contains('英文'));
     });
 
+    test('片段不含占位符时系统提示不提占位符，避免模型凭空输出', () async {
+      await translator.translate(provider: _provider, text: 'A plain description.', targetLanguage: 'zh');
+      final body = jsonDecode(adapter.bodies.single!) as Map<String, Object?>;
+      final messages = body['messages']! as List<Object?>;
+      final system = (messages[0]! as Map<String, Object?>)['content']! as String;
+      expect(system, isNot(contains('⟦')));
+      expect(system, contains('原样保留'));
+      expect(OpenAiCompatibleTranslator.systemPrompt('zh', placeholders: false), system);
+    });
+
     test('响应按 responsePath 取值', () async {
       adapter = FakeHttpAdapter.json(<String, Object?>{
         'data': <String, Object?>{
@@ -182,6 +192,26 @@ void main() {
       expect(splitTranslationChunks('a' * 1500, maxChars: 3000), <String>['a' * 1500]);
     });
 
+    test('硬切点落在占位符内部时退到占位符之前，拼接后与原文一致', () {
+      const placeholder = '⟦MS12⟧';
+      final line = 'abc$placeholder${'z' * 20}';
+      final chunks = splitTranslationChunks(line, maxChars: 8);
+      expect(chunks.join(), line);
+      expect(chunks.first, 'abc');
+      expect(chunks[1], '${placeholder}zz');
+      expect(chunks.any((chunk) => chunk.contains(placeholder)), isTrue);
+      expect(chunks.every((chunk) => chunk.length <= 8), isTrue);
+    });
+
+    test('占位符从段首开始且切点在其内部时整体后移，不切断', () {
+      const placeholder = '⟦MS12⟧';
+      final line = '$placeholder${'z' * 10}';
+      final chunks = splitTranslationChunks(line, maxChars: 4);
+      expect(chunks.join(), line);
+      expect(chunks.first, placeholder);
+      expect(chunks.any((chunk) => chunk.contains(placeholder)), isTrue);
+    });
+
     test('单个分块失败则整体抛出异常', () async {
       adapter = FakeHttpAdapter.sequence(<FakeHandler>[
         FakeHttpAdapter.json(_completion('ok')).call,
@@ -235,6 +265,21 @@ void main() {
       await expectLater(
         translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
         throwsA(isA<TranslationException>()),
+      );
+    });
+
+    test('429 → 请求过于频繁', () async {
+      adapter = FakeHttpAdapter.json(const <String, Object?>{}, statusCode: 429);
+      translator = createTranslator();
+      await expectLater(
+        translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
+        throwsA(
+          isA<TranslationException>().having(
+            (e) => e.userMessage,
+            'userMessage',
+            OpenAiCompatibleTranslator.rateLimitedMessage,
+          ),
+        ),
       );
     });
 

@@ -56,6 +56,14 @@ mixin _DownloadEventHandling on Notifier<DownloadManagerState>, _DownloadFinaliz
           persist: true,
         );
       case DownloadBackendStatus.complete:
+        // 收尾进行中或已经结束的任务再次收到 complete（例如启动时回放的后台事件、
+        // 重复投递）时不重复校验，避免状态在“已完成”与“校验中”之间来回跳动
+        final status = task.status;
+        if (status == DownloadStatus.verifying ||
+            status == DownloadStatus.completed ||
+            status == DownloadStatus.cancelled) {
+          return;
+        }
         unawaited(_finalize(task));
       case DownloadBackendStatus.failed:
         _fail(
@@ -90,12 +98,19 @@ mixin _DownloadEventHandling on Notifier<DownloadManagerState>, _DownloadFinaliz
     final downloaded = hasSize
         ? (progress * event.expectedFileSize).round()
         : task.downloadedBytes;
-    // 速度由本地采样推算（指数滑动平均）；采样不足时退回下载器估算的速度
-    final calculator = _speedCalculators[task.id] ??= SpeedCalculator();
-    final measured =
-        calculator.add(time: DateTime.now(), bytes: downloaded) ??
-        event.networkSpeedBytesPerSecond ??
-        task.speedBytesPerSecond;
+    // 速度由本地采样推算（指数滑动平均）；采样不足时退回下载器估算的速度。
+    // 总大小未知时无法从进度推算字节数，本地采样会一直得到 0 并把速度拖向 0，
+    // 此时直接采用下载器上报的速度。
+    final double? measured;
+    if (hasSize) {
+      final calculator = _speedCalculators[task.id] ??= SpeedCalculator();
+      measured =
+          calculator.add(time: DateTime.now(), bytes: downloaded) ??
+          event.networkSpeedBytesPerSecond ??
+          task.speedBytesPerSecond;
+    } else {
+      measured = event.networkSpeedBytesPerSecond ?? task.speedBytesPerSecond;
+    }
     final updated = task.copyWith(
       status: DownloadStatus.running,
       progress: progress,

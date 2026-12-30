@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
 
+import 'package:ming_store/core/download/l10n/download_strings.dart';
 import 'package:ming_store/core/error/app_exception.dart';
 
 /// Android APK 的 MIME 类型。
@@ -17,22 +18,20 @@ class ApkInstaller {
   /// 文件不存在或系统无法处理时抛出 [AppException]，文案可直接展示给用户。
   Future<void> install(String localPath) async {
     if (!await File(localPath).exists()) {
-      throw const AppException('安装包不存在，请重新下载');
+      throw const AppException(DownloadStrings.apkMissing);
     }
     final result = await OpenFilex.open(localPath, type: apkMimeType);
     switch (result.type) {
       case ResultType.done:
         return;
       case ResultType.fileNotFound:
-        throw const AppException('安装包不存在，请重新下载');
+        throw const AppException(DownloadStrings.apkMissing);
       case ResultType.noAppToOpen:
-        throw const AppException('未找到可用的应用安装器');
+        throw const AppException(DownloadStrings.apkNoInstaller);
       case ResultType.permissionDenied:
-        throw const AppException(
-          '没有安装应用的权限，请在系统设置中允许安装未知来源应用',
-        );
+        throw const AppException(DownloadStrings.apkInstallPermissionDenied);
       case ResultType.error:
-        throw AppException('打开安装包失败：${result.message}');
+        throw AppException(DownloadStrings.apkOpenErrorOf(result.message));
     }
   }
 }
@@ -46,20 +45,20 @@ class FileOpener {
 
   Future<void> open(String localPath) async {
     if (!await File(localPath).exists()) {
-      throw const AppException('文件不存在，可能已被删除');
+      throw const AppException(DownloadStrings.fileMissingOnOpen);
     }
     final result = await OpenFilex.open(localPath);
     switch (result.type) {
       case ResultType.done:
         return;
       case ResultType.fileNotFound:
-        throw const AppException('文件不存在，可能已被删除');
+        throw const AppException(DownloadStrings.fileMissingOnOpen);
       case ResultType.noAppToOpen:
-        throw const AppException('没有可以打开此文件的应用');
+        throw const AppException(DownloadStrings.fileOpenNoApp);
       case ResultType.permissionDenied:
-        throw const AppException('没有读取此文件的权限');
+        throw const AppException(DownloadStrings.fileOpenPermissionDenied);
       case ResultType.error:
-        throw AppException('打开文件失败：${result.message}');
+        throw AppException(DownloadStrings.fileOpenErrorOf(result.message));
     }
   }
 }

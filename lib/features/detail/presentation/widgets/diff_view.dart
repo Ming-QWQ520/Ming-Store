@@ -193,6 +193,17 @@ class DiffLineView extends StatelessWidget {
   }
 }
 
+/// 文件变更状态（GitHub `status` 字段）的中文文案；未知状态原样显示。
+String changeStatusLabel(String status) => switch (status) {
+  'added' => DetailStrings.changeAdded,
+  'modified' => DetailStrings.changeModified,
+  'removed' => DetailStrings.changeRemoved,
+  'renamed' => DetailStrings.changeRenamed,
+  'copied' => DetailStrings.changeCopied,
+  'changed' => DetailStrings.changeChanged,
+  _ => status,
+};
+
 /// 文件变更摘要：文件名、状态、+/- 行数；`patch` 为空（二进制 / 过大）时给出提示。
 class CommitFileHeader extends StatelessWidget {
   const CommitFileHeader({
@@ -226,7 +237,7 @@ class CommitFileHeader extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         if (status.isNotEmpty) ...[
-          Text(status, style: caption.copyWith(color: colorScheme.onSurfaceVariant)),
+          Text(changeStatusLabel(status), style: caption.copyWith(color: colorScheme.onSurfaceVariant)),
           const SizedBox(width: 8),
         ],
         Text(

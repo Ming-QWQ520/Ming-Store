@@ -13,6 +13,7 @@ import 'package:ming_store/features/feed/presentation/widgets/infinite_scroll_li
 import 'package:ming_store/features/detail/data/repo_item_providers.dart';
 import 'package:ming_store/features/detail/data/repo_list_providers.dart';
 import 'package:ming_store/features/detail/l10n/detail_strings.dart';
+import 'package:ming_store/features/detail/presentation/widgets/diff_view.dart';
 import 'package:ming_store/features/detail/presentation/widgets/paged_page.dart';
 import 'package:ming_store/features/detail/presentation/widgets/repo_scaffold.dart';
 
@@ -136,7 +137,7 @@ class IssueDetailView extends ConsumerWidget {
                 style: AppTextStyle.subheadline.of(context),
               ),
               subtitle: Text(
-                '${file.status} · +${file.additions} -${file.deletions}',
+                '${changeStatusLabel(file.status)} · +${file.additions} -${file.deletions}',
                 style: AppTextStyle.caption1.of(context).copyWith(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),

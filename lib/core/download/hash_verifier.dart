@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import 'package:ming_store/core/download/l10n/download_strings.dart';
 import 'package:ming_store/core/error/app_exception.dart';
 
 /// 流式读取文件时的分块大小：64KB 足以摊薄系统调用开销，又不会占用过多内存。
@@ -40,7 +41,7 @@ Future<String> sha256OfFile(String path) async {
   }
   final digest = collector.digest;
   if (digest == null) {
-    throw StorageException(userMessage: '无法计算文件校验值', cause: path);
+    throw StorageException(userMessage: DownloadStrings.hashComputeFailed, cause: path);
   }
   return digest.toString();
 }

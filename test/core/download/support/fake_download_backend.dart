@@ -26,6 +26,12 @@ class FakeDownloadBackend implements DownloadBackend {
   /// 入队时自动推送的回调（可用于模拟下载器立即开始运行）。
   void Function(DownloadTaskInfo task)? onEnqueue;
 
+  /// 不为 null 时 enqueue 抛出该异常，模拟后端拒绝入队。
+  Object? enqueueError;
+
+  /// 不为 null 时 resume 抛出该异常。
+  Object? resumeError;
+
   @override
   Stream<DownloadBackendEvent> get events => _controller.stream;
 
@@ -44,6 +50,8 @@ class FakeDownloadBackend implements DownloadBackend {
 
   @override
   Future<void> enqueue(DownloadTaskInfo task, String proxiedUrl) async {
+    final error = enqueueError;
+    if (error != null) throw error;
     enqueued.add(task.id);
     enqueuedUrls.add(proxiedUrl);
     onEnqueue?.call(task);
@@ -56,6 +64,8 @@ class FakeDownloadBackend implements DownloadBackend {
 
   @override
   Future<void> resume(DownloadTaskInfo task, String proxiedUrl) async {
+    final error = resumeError;
+    if (error != null) throw error;
     resumed.add(task.id);
   }
 
@@ -92,12 +102,18 @@ class FakeDownloadBackend implements DownloadBackend {
     emit(DownloadStatusEvent(taskId: taskId, status: status, failureReason: reason));
   }
 
-  void emitProgress(String taskId, double progress, {int expectedFileSize = -1}) {
+  void emitProgress(
+    String taskId,
+    double progress, {
+    int expectedFileSize = -1,
+    double? networkSpeedBytesPerSecond,
+  }) {
     emit(
       DownloadProgressEvent(
         taskId: taskId,
         progress: progress,
         expectedFileSize: expectedFileSize,
+        networkSpeedBytesPerSecond: networkSpeedBytesPerSecond,
       ),
     );
   }

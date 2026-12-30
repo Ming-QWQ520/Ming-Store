@@ -77,12 +77,21 @@ List<String> _hardSplit(String line, int maxChars) {
 int _safeCut(String line, int start, int end) {
   var cut = end;
   final last = line.codeUnitAt(cut - 1);
-  if (last >= 0xD800 && last <= 0xDBFF) cut--;
-  final windowStart = math.max(start, cut - 8);
-  final window = line.substring(windowStart, cut);
-  final open = window.lastIndexOf('⟦');
-  if (open >= 0 && window.indexOf('⟧', open) < 0) cut = windowStart + open;
-  return cut > start ? cut : end;
+  if (last >= 0xD800 && last <= 0xDBFF) {
+    // 切点落在代理对中间：高代理就是本段首字符时向后多取一个单元，否则向前退一格。
+    return cut == start ? cut + 1 : cut - 1;
+  }
+  // 切点之前最近的 ⟦ 若尚未闭合，说明切点落在占位符内部。
+  final open = line.lastIndexOf('⟦', cut - 1);
+  if (open >= start) {
+    final close = line.indexOf('⟧', open);
+    if (close < 0 || close >= cut) {
+      // 占位符从本段开头起：向后移到闭括号之后，宁可略微超出上限也不切断。
+      if (open > start) return open;
+      if (close >= 0) return close + 1;
+    }
+  }
+  return cut;
 }
 
 /// OpenAI-compatible `/chat/completions` 翻译实现（DeepSeek 等供应商通用）。
@@ -99,6 +108,7 @@ class OpenAiCompatibleTranslator extends TranslationService {
   static const double temperature = 0.2;
 
   static const String rejectedMessage = '翻译供应商拒绝了请求，请检查 API Key';
+  static const String rateLimitedMessage = '翻译请求过于频繁，请稍后重试';
   static const String badResponseMessage = '翻译供应商响应格式不正确，请检查响应路径设置';
   static const String emptyResponseMessage = '翻译供应商返回了空结果';
 
@@ -132,7 +142,11 @@ class OpenAiCompatibleTranslator extends TranslationService {
         'messages': <Map<String, String>>[
           <String, String>{
             'role': 'system',
-            'content': systemPrompt(targetLanguage),
+            // 没有占位符的片段（如仓库简介）不提占位符，避免模型凭空输出 ⟦MS0⟧。
+            'content': systemPrompt(
+              targetLanguage,
+              placeholders: chunk.contains('⟦'),
+            ),
           },
           <String, String>{'role': 'user', 'content': chunk},
         ],
@@ -190,6 +204,14 @@ class OpenAiCompatibleTranslator extends TranslationService {
         stackTrace: e.stackTrace,
       );
     }
+    if (status == 429) {
+      return TranslationException(
+        userMessage: rateLimitedMessage,
+        providerId: provider.id,
+        cause: e,
+        stackTrace: e.stackTrace,
+      );
+    }
     return TranslationException(
       providerId: provider.id,
       cause: e,
@@ -197,11 +219,15 @@ class OpenAiCompatibleTranslator extends TranslationService {
     );
   }
 
-  static String systemPrompt(String targetLanguage) =>
-      '你是一名专业的技术文档翻译。请把用户给出的 Markdown 文本翻译成'
-      '${languageName(targetLanguage)}。'
-      '只翻译自然语言文字；形如 ⟦MS0⟧ 的占位符、换行、列表符号、表格竖线、标题井号'
-      '必须原样保留，不要翻译或改写占位符，不要输出任何解释或额外内容。';
+  /// [placeholders] 为 false 时（片段中没有任何占位符）不提占位符要求。
+  static String systemPrompt(String targetLanguage, {bool placeholders = true}) {
+    final preserved = placeholders ? '形如 ⟦MS0⟧ 的占位符、' : '';
+    final keep = placeholders ? '不要翻译或改写占位符，' : '';
+    return '你是一名专业的技术文档翻译。请把用户给出的 Markdown 文本翻译成'
+        '${languageName(targetLanguage)}。'
+        '只翻译自然语言文字；${preserved}换行、列表符号、表格竖线、标题井号'
+        '必须原样保留，${keep}不要输出任何解释或额外内容。';
+  }
 
   static String languageName(String code) => switch (code.trim().toLowerCase()) {
     'zh' || 'zh-cn' || 'zh-hans' => '简体中文',

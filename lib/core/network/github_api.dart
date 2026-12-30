@@ -61,7 +61,8 @@ abstract class GitHubApi {
     int perPage,
   });
 
-  Future<List<GitHubIssue>> listIssues({
+  /// 返回 [Page]：`hasMore` 按接口原始条数判断，避免过滤掉 PR 后被误判为没有下一页。
+  Future<Page<GitHubIssue>> listIssues({
     required String owner,
     required String repo,
     IssueStateFilter state,

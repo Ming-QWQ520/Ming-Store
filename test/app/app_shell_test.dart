@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:ming_store/app/router/app_pages.dart';
 import 'package:ming_store/app/widgets/app_shell.dart';
 import 'package:ming_store/shared/l10n/common_strings.dart';
+import 'package:ming_store/shared/widgets/dock_bottom_inset.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import '../helpers/test_app.dart';
@@ -24,7 +25,7 @@ GoRouter _twoBranchRouter() => GoRouter(
             GoRoute(
               path: '/a',
               pageBuilder: (context, state) =>
-                  branchPage(state, const Text('page-a')),
+                  branchPage(state, DockBottomInset(child: const Text('page-a'))),
             ),
           ],
         ),

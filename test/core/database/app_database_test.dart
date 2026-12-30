@@ -195,6 +195,22 @@ void main() {
       await dao.delete('deepseek');
       expect((await dao.loadAll()).map((c) => c.id), <String>['custom']);
     });
+
+    test('upsert 更新已有供应商后顺序不变', () async {
+      await db.init();
+      final dao = TranslationProvidersDao(db);
+      await dao.saveAll(<TranslationProviderConfig>[
+        deepSeek,
+        deepSeek.copyWith(id: 'b', name: 'B'),
+        deepSeek.copyWith(id: 'c', name: 'C'),
+      ]);
+      await dao.upsert(deepSeek.copyWith(apiKey: 'sk-new'));
+      await dao.upsert(deepSeek.copyWith(id: 'b', name: 'B', model: 'm2'));
+      final loaded = await dao.loadAll();
+      expect(loaded.map((c) => c.id), <String>['deepseek', 'b', 'c']);
+      expect(loaded.first.apiKey, 'sk-new');
+      expect(loaded[1].model, 'm2');
+    });
   });
 
   group('FavoritesDao', () {

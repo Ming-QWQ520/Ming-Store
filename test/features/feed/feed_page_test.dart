@@ -42,6 +42,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
   }
 
+  /// 等待滚动停止：拖动越界后的回弹、惯性滚动都算未停止。
+  ///
+  /// 列表使用 BouncingScrollPhysics，大幅拖动会越过最大滚动位置再回弹；
+  /// 回弹结束前列表末尾的 footer 不在视口及其预加载区内，不会被构建。
+  Future<void> settleScroll(WidgetTester tester, Finder scrollable) async {
+    final position = tester.state<ScrollableState>(scrollable).position;
+    for (var frame = 0; frame < 100 && position.activity is! IdleScrollActivity; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await settle(tester);
+  }
+
+  /// 当前树中的全部文本，用作断言失败时的诊断信息。
+  String visibleTexts(WidgetTester tester) => tester
+      .widgetList<Text>(find.byType(Text))
+      .map((text) => text.data ?? text.textSpan?.toPlainText() ?? '')
+      .where((text) => text.isNotEmpty)
+      .join(' | ');
+
   testWidgets('首次加载显示骨架屏，完成后渲染卡片', (tester) async {
     final gate = Completer<void>();
     api.gates['listFeedRepositories'] = gate;
@@ -114,28 +133,57 @@ void main() {
     await settle(tester);
     expect(api.count('listFeedRepositories'), 1);
 
-    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -6000));
-    await settle(tester);
+    final scrollable = find
+        .descendant(
+          of: find.byType(CustomScrollView).first,
+          matching: find.byType(Scrollable),
+        )
+        .first;
+
+    await tester.drag(scrollable, const Offset(0, -6000));
+    await settleScroll(tester, scrollable);
     expect(api.count('listFeedRepositories'), 2);
     expect(api.calls.last, contains('page=2'));
 
-    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -6000));
-    await settle(tester);
+    await tester.drag(scrollable, const Offset(0, -6000));
+    await settleScroll(tester, scrollable);
     expect(api.count('listFeedRepositories'), 3);
     expect(api.calls.last, contains('page=3'));
 
     // 36 条全部加载完，不再请求。
-    await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -6000));
-    await settle(tester);
+    await tester.drag(scrollable, const Offset(0, -6000));
+    await settleScroll(tester, scrollable);
     expect(api.count('listFeedRepositories'), 3);
-    // 滚动直到底部提示进入视口（SliverList 只构建可见范围内的子项）。
-    final scrollable = find.descendant(
-      of: find.byType(CustomScrollView).first,
-      matching: find.byType(Scrollable),
-    ).first;
-    await tester.scrollUntilVisible(find.text(FeedStrings.noMore), 300, scrollable: scrollable);
-    expect(find.text(FeedStrings.noMore), findsOneWidget);
-    expect(find.text('ming/app35'), findsOneWidget);
+
+    // 回弹结束后列表停在最大滚动位置，末尾的 footer 与最后一张卡片都在视口内
+    // （SliverList 只构建视口及其预加载区内的子项）；若仍未出现则小幅滚动并等待停止。
+    for (var attempt = 0;
+        attempt < 10 && find.text(FeedStrings.noMore).evaluate().isEmpty;
+        attempt++) {
+      await tester.drag(scrollable, const Offset(0, -300));
+      await settleScroll(tester, scrollable);
+    }
+    expect(find.text(FeedStrings.noMore), findsOneWidget, reason: visibleTexts(tester));
+    expect(find.text('ming/app35'), findsOneWidget, reason: visibleTexts(tester));
+  });
+
+  testWidgets('刷新失败时保留已有列表并提示', (tester) async {
+    await pumpFeed(tester);
+    await settle(tester);
+    expect(find.text('ming/app0'), findsOneWidget);
+
+    api.failures['listFeedRepositories'] = const NetworkException();
+    await tester.tap(find.text(FeedStrings.sortUpdated));
+    await settle(tester);
+
+    expect(api.count('listFeedRepositories'), 2);
+    expect(find.byType(ErrorView), findsNothing);
+    expect(find.text('ming/app0'), findsOneWidget);
+    expect(find.text(FeedStrings.refreshFailed), findsOneWidget);
+
+    // Banner 的自动消失依赖 3.15s 定时器，推进时间以免测试结束时仍有挂起定时器。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('切换排序后按新排序重新请求第一页', (tester) async {

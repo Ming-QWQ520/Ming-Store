@@ -50,8 +50,10 @@ abstract final class GitHubContentDecoder {
     } on FormatException catch (e, s) {
       throw AppException(binaryMessage, cause: e, stackTrace: s);
     }
-    ensureText(text);
-    return text;
+    // 部分 README 带 UTF-8 BOM；不剥离的话首个标题前会多出一个不可见字符。
+    final body = text.startsWith('\uFEFF') ? text.substring(1) : text;
+    ensureText(body);
+    return body;
   }
 
   /// 校验已解码文本可预览：含 NUL 或响应头声明为非文本类型即视为二进制。

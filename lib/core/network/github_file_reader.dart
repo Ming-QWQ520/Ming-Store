@@ -37,6 +37,10 @@ class GitHubFileReader {
           'readme',
         ),
       );
+      // 超过 1 MB 的 README 不带 base64 内容（encoding 为 none），需要回退到 download_url。
+      if (readme.content.isEmpty && readme.downloadUrl.isNotEmpty) {
+        return _downloadText(readme.downloadUrl);
+      }
       return GitHubContentDecoder.decodeBase64Text(readme.content, field: 'readme.content');
     } on ServerException catch (e) {
       if (e.statusCode != 404) rethrow;

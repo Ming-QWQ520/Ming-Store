@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -10,7 +9,6 @@ import 'package:ming_store/app/theme/app_glyphs.dart';
 import 'package:ming_store/core/database/library_models.dart';
 import 'package:ming_store/core/database/library_repository.dart';
 import 'package:ming_store/core/download/download_manager.dart';
-import 'package:ming_store/core/download/download_models.dart';
 import 'package:ming_store/core/download/install_prompt.dart';
 import 'package:ming_store/core/download/l10n/download_strings.dart';
 import 'package:ming_store/core/download/update_checker.dart';
@@ -37,35 +35,7 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
     super.dispose();
   }
 
-  /// 下载完成的 APK 同样在这里提示安装（用户可能正停留在 Library 页）。
-  void _promptInstallForCompleted(
-    DownloadManagerState? previous,
-    DownloadManagerState next,
-  ) {
-    final before = previous?.tasks ?? const <DownloadTaskInfo>[];
-    for (final task in next.tasks) {
-      if (!task.isApk || task.status != DownloadStatus.completed || task.installPrompted) {
-        continue;
-      }
-      final wasCompleted = before.any(
-        (old) => old.id == task.id && old.status == DownloadStatus.completed,
-      );
-      if (wasCompleted) continue;
-      ref.read(downloadManagerProvider.notifier).markInstallPrompted(task.id);
-      final path = task.localPath;
-      if (path == null) continue;
-      unawaited(
-        promptInstallApk(
-          context: context,
-          ref: ref,
-          fileName: task.fileName,
-          localPath: path,
-          verified: task.isVerified,
-        ),
-      );
-    }
-  }
-
+  /// 删除已下载的文件：确认后取消对应下载任务、删除本地文件与 Library 记录（规范 5.9）。
   Future<void> _deleteEntry(LibraryEntry entry) async {
     final confirmed = await showFloatingDialog<bool>(
       context: context,
@@ -111,7 +81,16 @@ class _LibraryPageState extends ConsumerState<LibraryPage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(downloadManagerProvider, _promptInstallForCompleted);
+    // 下载完成的 APK 同样在这里提示安装（用户可能正停留在 Library 页）
+    ref.listen(
+      downloadManagerProvider,
+      (previous, next) => promptInstallForCompleted(
+        ref: ref,
+        context: context,
+        previous: previous,
+        next: next,
+      ),
+    );
     final entries = ref.watch(libraryEntriesProvider);
     return PageViewScope(
       child: PrismScaffold(

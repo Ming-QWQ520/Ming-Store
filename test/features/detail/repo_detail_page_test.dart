@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/download/l10n/update_strings.dart';
 import 'package:ming_store/core/download/update_confirm_dialog.dart';
+import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/core/translation/translation_models.dart';
 import 'package:ming_store/core/translation/translation_provider.dart';
 import 'package:ming_store/features/detail/l10n/detail_strings.dart';
 import 'package:ming_store/features/detail/presentation/repo_detail_page.dart';
+import 'package:ming_store/features/detail/presentation/tabs/contributors_tab.dart';
+import 'package:ming_store/features/detail/presentation/tabs/readme_tab.dart';
 import 'package:ming_store/features/detail/presentation/widgets/detail_tab_bar.dart';
 import 'package:ming_store/core/database/library_models.dart';
 import 'package:ming_store/shared/widgets/markdown_view.dart';
@@ -270,6 +273,111 @@ void main() {
     expect(downloads.enqueued.single.expectedSha256, 'abc');
     expect(downloads.enqueued.single.releaseTag, 'v2.0.0');
     expect(downloads.enqueued.single.isApk, isTrue);
+  });
+
+  testWidgets('切到其他 Tab 再返回时保留原文 / 译文选择与滚动位置', (tester) async {
+    var translations = 0;
+    // 原文与译文都足够长，才能在内层滚动出非零偏移。
+    api.readme = List<String>.generate(
+      60,
+      (index) => '## 第 $index 节\n\n第 $index 节的内容。',
+    ).join('\n\n');
+    await pumpDetail(
+      tester,
+      configuredTranslation: true,
+      overrides: <Override>[
+        translationProvider(
+          TranslationRequest(text: api.readme, providerId: 'deepseek'),
+        ).overrideWith((ref) async {
+          translations++;
+          return '# 译文\n\n${api.readme}';
+        }),
+      ],
+    );
+    await advance(tester, 4);
+    expect(find.byKey(const ValueKey<String>('readme-translated')), findsOneWidget);
+
+    // 1. 手动切到原文后，离开 README Tab 再回来仍是原文。
+    await tester.tap(find.text(DetailStrings.showOriginal));
+    await tester.pump();
+    expect(find.byKey(const ValueKey<String>('readme-original')), findsOneWidget);
+    await selectTab(tester, DetailTab.code);
+    await selectTab(tester, DetailTab.readme);
+    expect(find.byKey(const ValueKey<String>('readme-original')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('readme-translated')), findsNothing);
+
+    // 2. 切回译文同样保留，且不会重新翻译。
+    await tester.tap(find.text(DetailStrings.showTranslated));
+    await tester.pump();
+    await selectTab(tester, DetailTab.code);
+    await selectTab(tester, DetailTab.readme);
+    expect(find.byKey(const ValueKey<String>('readme-translated')), findsOneWidget);
+    expect(translations, 1);
+
+    // 3. 滚动位置：README 向上滚动一段后切换 Tab 再回来，偏移保持不变。
+    final scrollable = find
+        .descendant(of: find.byType(ReadmeTab), matching: find.byType(Scrollable))
+        .first;
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -1200));
+    await advance(tester, 6);
+    final offset = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(offset, greaterThan(0));
+    await selectTab(tester, DetailTab.code);
+    await selectTab(tester, DetailTab.readme);
+    expect(tester.state<ScrollableState>(scrollable).position.pixels, offset);
+  });
+
+  testWidgets('拉取请求 / 操作 / 贡献者 / 关注者 Tab 按需加载并渲染', (tester) async {
+    await pumpDetail(tester);
+    // 未访问过的 Tab 不会发起请求。
+    expect(api.count('listPulls'), 0);
+    expect(api.count('listWorkflowRuns'), 0);
+    expect(api.count('listContributors'), 0);
+
+    await selectTab(tester, DetailTab.pulls);
+    expect(api.count('listPulls'), 2);
+    expect(find.byKey(const ValueKey<String>('pulls-open')), findsOneWidget);
+    expect(find.text(DetailStrings.openPulls), findsOneWidget);
+    expect(find.text(DetailStrings.viewPulls), findsOneWidget);
+
+    await selectTab(tester, DetailTab.actions);
+    expect(api.count('listWorkflowRuns'), 1);
+    expect(find.text('Run 0'), findsOneWidget);
+    expect(find.text(DetailStrings.runStatusSuccess), findsWidgets);
+    expect(find.text(DetailStrings.runStatusFailure), findsWidgets);
+    expect(find.text(DetailStrings.viewAllRuns), findsOneWidget);
+
+    await selectTab(tester, DetailTab.contributors);
+    expect(api.count('listContributors'), 1);
+    expect(find.byKey(const ValueKey<String>('contributor-contributor0')), findsOneWidget);
+    expect(find.text(DetailStrings.viewMoreContributors), findsOneWidget);
+    // 首页加载 25 位，Tab 内只展示前 20 位。
+    expect(find.byType(ContributorCell), findsNWidgets(ContributorsTab.previewCount));
+
+    await selectTab(tester, DetailTab.watchers);
+    expect(find.byKey(const ValueKey<String>('watchers-stars')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('watchers-watch')), findsOneWidget);
+    expect(find.text(DetailStrings.viewStargazers), findsOneWidget);
+
+    // 回到访问过的 Tab 不再请求。
+    await selectTab(tester, DetailTab.actions);
+    expect(api.count('listWorkflowRuns'), 1);
+    expect(find.text('Run 0'), findsOneWidget);
+  });
+
+  testWidgets('获取发布信息失败时点击下载给出提示', (tester) async {
+    api.failures['getLatestRelease'] = const NetworkException();
+    await pumpDetail(tester);
+    await advance(tester, 4);
+
+    await tester.tap(find.byKey(const ValueKey<String>('download-button')));
+    await advance(tester, 4);
+    expect(find.textContaining(DetailStrings.releaseLoadFailed), findsOneWidget);
+    expect(find.text(DetailStrings.chooseAsset), findsNothing);
+
+    // Banner 的自动消失依赖 3.15s 定时器，推进时间以免测试结束时仍有挂起定时器。
+    await tester.pump(const Duration(seconds: 4));
+    await advance(tester, 2);
   });
 
   testWidgets('进入页面记录浏览历史', (tester) async {

@@ -180,7 +180,7 @@ class FakeGitHubApi implements GitHubApi {
   }
 
   @override
-  Future<List<GitHubIssue>> listIssues({
+  Future<Page<GitHubIssue>> listIssues({
     required String owner,
     required String repo,
     IssueStateFilter state = IssueStateFilter.open,
@@ -195,7 +195,7 @@ class FakeGitHubApi implements GitHubApi {
       throw failure;
     }
     final filtered = issues.where((issue) => state == IssueStateFilter.all || issue.state == state.name).toList();
-    return _page(filtered, page, perPage).items;
+    return _page(filtered, page, perPage);
   }
 
   @override
@@ -231,7 +231,7 @@ class FakeGitHubApi implements GitHubApi {
       throw failure;
     }
     final filtered = pulls.where((pull) => state == IssueStateFilter.all || pull.state == state.name).toList();
-    return _page(filtered, page, perPage).items;
+    return _page(filtered, page, perPage);
   }
 
   @override

@@ -13,6 +13,7 @@ import 'package:ming_store/core/download/update_checker.dart';
 import 'package:ming_store/core/download/update_flow.dart';
 import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/shared/utils/format_utils.dart';
+import 'package:ming_store/shared/widgets/app_state_views.dart';
 import 'package:ming_store/features/detail/data/repo_detail_providers.dart';
 import 'package:ming_store/features/detail/l10n/detail_strings.dart';
 
@@ -68,7 +69,22 @@ class DetailActionBar extends ConsumerWidget {
 
   /// 下载最新 Release：弹出资产列表供选择，无 Release 时提示。
   Future<void> pickAndDownload(BuildContext context, WidgetRef ref) async {
-    final release = await ref.read(latestReleaseProvider(owner, repo).future);
+    final ReleaseInfo? release;
+    try {
+      release = await ref.read(latestReleaseProvider(owner, repo).future);
+    } on Object catch (error, stackTrace) {
+      // 读取失败（网络 / 速率限制）时给出提示，不让异常冒泡成无反馈的点击。
+      developer.log(
+        '读取最新 Release 失败：$owner/$repo',
+        name: 'detail',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (context.mounted) {
+        _showLoadFailure(context, DetailStrings.releaseLoadFailed, error);
+      }
+      return;
+    }
     if (!context.mounted) {
       return;
     }
@@ -82,7 +98,21 @@ class DetailActionBar extends ConsumerWidget {
   /// 更新流程（规范 5.5）：交给任务 B 的 [confirmAndUpdate] 弹窗确认并下载，
   /// 哈希校验与安装提示由下载管理器完成。
   Future<void> confirmUpdate(BuildContext context, WidgetRef ref, {required String localTag}) async {
-    final check = await ref.read(updateCheckProvider(owner, repo, localTag).future);
+    final UpdateCheckResult check;
+    try {
+      check = await ref.read(updateCheckProvider(owner, repo, localTag).future);
+    } on Object catch (error, stackTrace) {
+      developer.log(
+        '检查更新失败：$owner/$repo',
+        name: 'detail',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (context.mounted) {
+        _showLoadFailure(context, DetailStrings.updateCheckFailed, error);
+      }
+      return;
+    }
     final release = check.latestRelease;
     if (release == null || !context.mounted) {
       return;
@@ -95,6 +125,14 @@ class DetailActionBar extends ConsumerWidget {
       currentTag: localTag,
       latest: release,
       assets: release.assets,
+    );
+  }
+
+  /// 以横幅提示请求失败及用户可读的原因（速率限制附带剩余时间）。
+  static void _showLoadFailure(BuildContext context, String title, Object error) {
+    BannerHost.maybeOf(context)?.show(
+      '$title：${ErrorView.messageOf(error)}',
+      level: BannerLevel.error,
     );
   }
 }
@@ -180,8 +218,10 @@ Future<void> enqueueReleaseAsset(
 }) async {
   String? expectedSha256;
   try {
-    final checksums = await ref.read(releaseChecksumsProvider(release).future);
-    expectedSha256 = checksums[asset.name];
+    // 校验值 Provider 是 autoDispose 的，直接 ref.read 会在网络返回前被回收；
+    // loadReleaseChecksums 会在等待期间保持监听。
+    final checksums = await loadReleaseChecksums(ref.container, release);
+    expectedSha256 = sha256ForAsset(checksums, asset.name);
   } on Object catch (error, stackTrace) {
     developer.log(
       '读取 Release 校验值失败：${release.tagName}',

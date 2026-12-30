@@ -70,32 +70,57 @@ void main() {
     expect(find.byType(LoadingView), findsOneWidget);
   });
 
-  testWidgets('DockBottomInset 为导航栏预留底部空间', (tester) async {
+  testWidgets('DockBottomInset 让子树读到导航栏占用高度，且不压缩子组件', (tester) async {
     usePhoneWindowSize(tester);
+    late double bodyInset;
+    late double bodyHeight;
     await tester.pumpWidget(
       await buildTestApp(
         child: DockBottomInset(
-          child: Builder(
-            builder: (context) {
-              final inset = NavigationDock.insetOf(context);
-              return Column(
-                children: <Widget>[
-                  const Text('content'),
-                  Text('inset:${(inset + 8).toStringAsFixed(1)}'),
-                ],
-              );
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              bodyInset = context.bottomInset;
+              bodyHeight = constraints.maxHeight;
+              return const Text('content');
             },
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    final padding = tester.widget<Padding>(
-      find.descendant(of: find.byType(DockBottomInset), matching: find.byType(Padding)).first,
-    );
+
     final context = tester.element(find.byType(DockBottomInset));
-    expect(padding.padding, EdgeInsets.only(bottom: NavigationDock.insetOf(context) + 8));
-    expect(DockBottomInset.insetOf(context), greaterThanOrEqualTo(83));
+    // 子树内读到的底部留白 = 导航栏高度 + 边距（测试窗口没有系统底部安全区）。
+    expect(bodyInset, NavigationDock.insetOf(context));
+    expect(bodyInset, greaterThanOrEqualTo(83));
+    expect(DockBottomInset.insetOf(context), bodyInset);
+    // 视口不被压缩：子组件仍占满窗口高度，内容可以从导航栏下方滚过。
+    expect(bodyHeight, 900);
+    expect(find.text('content'), findsOneWidget);
+  });
+
+  testWidgets('DockBottomInset 位于已下发留白的 Shell 内时沿用该留白', (tester) async {
+    usePhoneWindowSize(tester);
+    late double bodyInset;
+    await tester.pumpWidget(
+      await buildTestApp(
+        child: BottomInsetScope(
+          inset: 120,
+          child: DockBottomInset(
+            child: Builder(
+              builder: (context) {
+                bodyInset = context.bottomInset;
+                return const Text('content');
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Shell 下发的留白（可能还包含底部操作栏）更大，不应被导航栏估算值覆盖。
+    expect(bodyInset, 120);
   });
 
   testWidgets('GhImage 空地址直接显示占位，非空地址按设置包装 gh-proxy', (tester) async {

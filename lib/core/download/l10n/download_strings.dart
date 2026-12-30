@@ -1,20 +1,21 @@
 /// 下载核心模块的中文文案（通知栏、失败原因、安装提示）。
 ///
-/// 通知栏文案中的 `{filename}`、`{progress}`、`{networkSpeed}` 是 background_downloader
-/// 的占位符，会在显示时替换为实际值。
+/// 通知栏文案中的 `{displayName}`、`{progress}`、`{networkSpeed}` 是 background_downloader
+/// 的占位符，会在显示时替换为实际值。文件名统一使用 `{displayName}`（Release 资产的原始
+/// 文件名）而不是 `{filename}`（带 owner_repo_tag 前缀的本地存储名）。
 library;
 
 import 'package:ming_store/core/download/download_backend.dart';
 
 abstract final class DownloadStrings {
-  static const String notificationRunningTitle = '{filename}';
+  static const String notificationRunningTitle = '{displayName}';
   static const String notificationRunningBody = '{progress} · {networkSpeed}';
   static const String notificationCompleteTitle = '下载完成';
-  static const String notificationCompleteBody = '{filename}';
+  static const String notificationCompleteBody = '{displayName}';
   static const String notificationPausedTitle = '已暂停';
-  static const String notificationPausedBody = '{filename}';
+  static const String notificationPausedBody = '{displayName}';
   static const String notificationErrorTitle = '下载失败';
-  static const String notificationErrorBody = '{filename}';
+  static const String notificationErrorBody = '{displayName}';
 
   // ---- 汇总通知（flutter_local_notifications，显示总进度与“暂停全部 / 继续全部”）----
   static const String summaryChannelName = '下载进度';
@@ -78,6 +79,21 @@ abstract final class DownloadStrings {
 
   static const String fileOpenFailed = '打开文件失败';
   static const String fileMissingOnOpen = '文件不存在，可能已被删除';
+  static const String fileOpenNoApp = '没有可以打开此文件的应用';
+  static const String fileOpenPermissionDenied = '没有读取此文件的权限';
+  static const String fileOpenError = '打开文件失败：{message}';
+
+  static const String apkMissing = '安装包不存在，请重新下载';
+  static const String apkNoInstaller = '未找到可用的应用安装器';
+  static const String apkInstallPermissionDenied = '没有安装应用的权限，请在系统设置中允许安装未知来源应用';
+  static const String apkOpenError = '打开安装包失败：{message}';
+  static const String hashComputeFailed = '无法计算文件校验值';
+
+  static String fileOpenErrorOf(String message) =>
+      fileOpenError.replaceFirst('{message}', message);
+
+  static String apkOpenErrorOf(String message) =>
+      apkOpenError.replaceFirst('{message}', message);
 
   static String reasonOf(DownloadFailureReason reason, {int? httpCode}) =>
       switch (reason) {

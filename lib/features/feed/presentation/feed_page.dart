@@ -65,7 +65,9 @@ class _FeedPageState extends ConsumerState<FeedPage> {
       body: DockBottomInset(
         child: InfiniteScrollListener(
           onLoadMore: () => unawaited(ref.read(feedProvider.notifier).loadMore()),
+          // 刷新（下拉 / 切换排序或语言）失败但已有数据时保留列表，只提示一次错误。
           child: feed.when(
+            skipError: true,
             loading: () => const FeedSkeleton(),
             error: (error, _) => ErrorView(
               error: error,
@@ -116,6 +118,8 @@ class _FeedPageState extends ConsumerState<FeedPage> {
                       )
                     : _buildItem(context, state.items[index], downloaded),
               ),
+            // 内容从悬浮导航栏下方滚过，末尾留出导航栏的高度。
+            SliverToBoxAdapter(child: SizedBox(height: context.bottomInset)),
           ],
         ),
       ),

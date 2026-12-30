@@ -143,6 +143,8 @@ void main() {
 
     expect((await parse('/')).uri.path, RoutePaths.feed);
     expect((await parse('/repo/o/r/issues/abc')).uri.path, RoutePaths.issues('o', 'r'));
+    // 拉取请求详情的非法编号应退回拉取请求列表，而不是议题列表。
+    expect((await parse('/repo/o/r/pulls/abc')).uri.path, RoutePaths.pulls('o', 'r'));
     expect((await parse('/repo/o/r/actions/x')).uri.path, RoutePaths.actions('o', 'r'));
     final ok = await parse(RoutePaths.issueDetail('o', 'r', 7));
     expect(ok.uri.path, RoutePaths.issueDetail('o', 'r', 7));

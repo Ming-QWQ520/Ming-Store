@@ -49,7 +49,9 @@ void main() {
         page: 2,
         perPage: 10,
       );
-      expect(issues.map((i) => i.number), <int>[1]);
+      expect(issues.items.map((i) => i.number), <int>[1]);
+      // 原始返回 2 条（含 1 个 PR），按原始条数判断是否还有下一页。
+      expect(issues.hasMore, isFalse);
       final query = adapter.requests.single.queryParameters;
       expect(query['state'], 'closed');
       expect(query['labels'], 'bug,ui');
@@ -74,6 +76,15 @@ void main() {
       expect(adapter.requests.single.queryParameters['state'], 'open');
       expect(adapter.requests.single.queryParameters['sort'], 'updated');
       expect((await api.getPull('o', 'r', 2)).isPullRequest, isTrue);
+    });
+
+    test('listPulls 的「最多评论」映射为 popularity（/pulls 不支持 sort=comments）', () async {
+      adapter = FakeHttpAdapter.json(<Object?>[]);
+      await create().listPulls(owner: 'o', repo: 'r', sort: IssueSort.comments);
+      expect(adapter.requests.single.queryParameters['sort'], 'popularity');
+      // Issue 接口本身支持 comments。
+      await create().listIssues(owner: 'o', repo: 'r', sort: IssueSort.comments);
+      expect(adapter.requests.last.queryParameters['sort'], 'comments');
     });
 
     test('Issue 详情、评论与 PR 文件', () async {

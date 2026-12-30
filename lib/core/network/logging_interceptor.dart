@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 
 /// 网络请求日志拦截器：只输出方法、地址、状态码与脱敏后的请求头。
 ///
-/// 鉴权头（GitHub 令牌、翻译 API Key）一旦进入日志就可能随日志泄露，
-/// 因此这些头只记录 `***` 占位；请求体可能包含完整 README，也不记录。
+/// 鉴权信息一旦进入日志就可能随日志泄露，因此只有 [visibleHeaders] 中的请求头
+/// 记录取值，其余一律记录 `***` 占位；请求体可能包含完整 README，也不记录。
 class LoggingInterceptor extends Interceptor {
   LoggingInterceptor({
     bool enabled = kDebugMode,
@@ -15,14 +15,16 @@ class LoggingInterceptor extends Interceptor {
   // debugPrint 带可选的 wrapWidth 参数，直接用 `??` 合并两种函数类型会丢失类型信息。
   static void _defaultLog(String line) => debugPrint(line);
 
-  /// 需要脱敏的请求头（小写比较）。
-  static const Set<String> sensitiveHeaders = <String>{
-    'api-key',
-    'authorization',
-    'cookie',
-    'proxy-authorization',
-    'set-cookie',
-    'x-api-key',
+  /// 允许记录取值的请求头（小写比较）。
+  ///
+  /// 其余请求头一律只记录 `***`：除 GitHub 令牌外，用户还可以为翻译供应商配置任意
+  /// 自定义鉴权头（如 `X-Auth-Token`），黑名单无法穷举，只能反向放行。
+  static const Set<String> visibleHeaders = <String>{
+    'accept',
+    'accept-encoding',
+    'content-type',
+    'user-agent',
+    'x-github-api-version',
   };
 
   final bool _enabled;
@@ -33,9 +35,9 @@ class LoggingInterceptor extends Interceptor {
     final entries = <String>[];
     for (final entry in headers.entries) {
       final name = entry.key.toLowerCase();
-      final value = sensitiveHeaders.contains(name)
-          ? '***'
-          : entry.value.toString();
+      final value = visibleHeaders.contains(name)
+          ? entry.value.toString()
+          : '***';
       entries.add('$name: $value');
     }
     entries.sort();

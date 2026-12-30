@@ -152,7 +152,8 @@ abstract class DownloadBackend {
   /// 取消任务。
   Future<void> cancel(String taskId);
 
-  /// 重新下载（取消残留任务后重新入队）。
+  /// 重新下载：优先从断点继续（复用后端按 taskId 保存的已下载部分），
+  /// 没有可恢复的数据时应取消残留任务后重新入队。
   Future<void> retry(DownloadTaskInfo task, String proxiedUrl);
 
   /// 暂停本应用全部进行中的任务。

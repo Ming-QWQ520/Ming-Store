@@ -115,6 +115,8 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                       )
                     : _buildItem(context, state.items[index], downloaded),
               ),
+            // 内容从悬浮导航栏下方滚过，末尾留出导航栏的高度。
+            SliverToBoxAdapter(child: SizedBox(height: context.bottomInset)),
           ],
         ),
       ),

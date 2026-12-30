@@ -111,7 +111,8 @@ class DownloadManager extends Notifier<DownloadManagerState>
   /// 入队一个下载任务，返回任务 id。
   ///
   /// [url] 为原始 GitHub 地址，内部按设置决定是否经过 gh-proxy 加速。
-  /// 同一地址已有进行中的任务时直接返回该任务 id，避免重复下载。
+  /// 同一地址已有进行中的任务时直接返回该任务 id；已有暂停的任务时继续该任务。
+  /// 两种情况都避免了对同一个本地文件重复下载。
   Future<String> enqueue({
     required String owner,
     required String repo,
@@ -123,9 +124,13 @@ class DownloadManager extends Notifier<DownloadManagerState>
   }) async {
     final existing = _firstActiveTaskFor(url);
     if (existing != null) return existing.id;
-
+    final paused = _firstPausedTaskFor(url);
     final backend = ref.read(downloadBackendProvider);
     await backend.requestPermissions();
+    if (paused != null) {
+      await resume(paused.id);
+      return paused.id;
+    }
     final proxiedUrl = _proxiedUrl(url);
     final storage = await ref.read(downloadStorageProvider.future);
     final localFileName = _resolveLocalFileName(
@@ -153,18 +158,25 @@ class DownloadManager extends Notifier<DownloadManagerState>
     );
     _setState(DownloadManagerState(tasks: [task, ...state.tasks]));
     await _persist(task);
-    await backend.enqueue(task, proxiedUrl);
+    // 后端拒绝入队（地址非法、原生侧异常）时不能让任务停留在“等待中”
+    await _dispatch(
+      '下载任务入队',
+      task,
+      () => backend.enqueue(task, proxiedUrl),
+    );
     return task.id;
   }
 
-  /// 暂停任务（排队中或下载中的任务可暂停）。
+  /// 暂停任务（排队中或下载中的任务可暂停；校验中的文件已经下载完成，无需暂停）。
   Future<void> pause(String id) async {
     final task = state.taskById(id);
-    if (task == null || !task.isActive) return;
+    if (task == null || !task.isActive || task.status == DownloadStatus.verifying) {
+      return;
+    }
     final paused = task.copyWith(status: DownloadStatus.paused, speedBytesPerSecond: 0);
     _speedCalculators.remove(id);
     _replace(paused, persist: true);
-    await ref.read(downloadBackendProvider).pause(paused);
+    await _quietly(ref.read(downloadBackendProvider).pause(paused), '暂停下载任务');
   }
 
   /// 继续已暂停的任务。
@@ -177,7 +189,11 @@ class DownloadManager extends Notifier<DownloadManagerState>
       clearError: true,
     );
     _replace(resumed, persist: true);
-    await ref.read(downloadBackendProvider).resume(resumed, _proxiedUrl(task.url));
+    await _dispatch(
+      '继续下载任务',
+      resumed,
+      () => ref.read(downloadBackendProvider).resume(resumed, _proxiedUrl(task.url)),
+    );
   }
 
   /// 取消任务（保留任务记录，残留的临时文件由下载器清理）。
@@ -194,10 +210,10 @@ class DownloadManager extends Notifier<DownloadManagerState>
       ),
       persist: true,
     );
-    await ref.read(downloadBackendProvider).cancel(id);
+    await _quietly(ref.read(downloadBackendProvider).cancel(id), '取消下载任务');
   }
 
-  /// 重新下载失败或已取消的任务（覆盖同名文件）。
+  /// 重新下载失败或已取消的任务（优先从断点继续，最终覆盖同名文件）。
   Future<void> retry(String id) async {
     final task = state.taskById(id);
     if (task == null) return;
@@ -215,14 +231,19 @@ class DownloadManager extends Notifier<DownloadManagerState>
     );
     _speedCalculators.remove(id);
     _replace(retried, persist: true);
-    await ref.read(downloadBackendProvider).retry(retried, _proxiedUrl(task.url));
+    await _dispatch(
+      '重新下载任务',
+      retried,
+      () => ref.read(downloadBackendProvider).retry(retried, _proxiedUrl(task.url)),
+    );
   }
 
   /// 放弃失败的任务：删除任务记录与残留文件（仍被 Library 引用的文件除外）。
   Future<void> discard(String id) async {
     final task = state.taskById(id);
     if (task == null) return;
-    if (task.isActive) {
+    // 已暂停的任务在后端仍有记录（可从通知栏继续），放弃时同样要取消
+    if (task.isActive || task.status == DownloadStatus.paused) {
       await ref.read(downloadBackendProvider).cancel(id);
     }
     _removeTasks([id]);
@@ -234,9 +255,11 @@ class DownloadManager extends Notifier<DownloadManagerState>
     await _deleteFile(path);
   }
 
-  /// 暂停全部进行中的任务。
+  /// 暂停全部进行中的任务（校验中的任务除外）。
   Future<void> pauseAll() async {
-    final active = state.activeTasks;
+    final active = state.activeTasks
+        .where((task) => task.status != DownloadStatus.verifying)
+        .toList(growable: false);
     if (active.isEmpty) return;
     for (final task in active) {
       _speedCalculators.remove(task.id);
@@ -245,7 +268,7 @@ class DownloadManager extends Notifier<DownloadManagerState>
         persist: true,
       );
     }
-    await ref.read(downloadBackendProvider).pauseAll();
+    await _quietly(ref.read(downloadBackendProvider).pauseAll(), '暂停全部下载任务');
   }
 
   /// 继续全部已暂停的任务（逐个继续，缺少恢复数据的任务会重新下载）。
@@ -275,12 +298,21 @@ class DownloadManager extends Notifier<DownloadManagerState>
 
   /// 标记已经弹出过安装提示。
   Future<void> markInstallPrompted(String id) async {
-    final task = state.taskById(id);
-    if (task == null || task.installPrompted) return;
-    _replace(task.copyWith(installPrompted: true), persist: true);
+    claimInstallPrompt(id);
   }
 
-  /// 删除某个文件对应的全部下载任务（Library 删除文件时调用，进行中的任务会被取消）。
+  /// 标记已经弹出过安装提示，返回是否由本次调用完成标记（此前已标记时返回 false）。
+  ///
+  /// 下载页与 Library 页都会监听下载完成事件并提示安装；只有抢到标记的一方弹窗，
+  /// 否则两个页面都活着时会连续弹出两个安装确认框。
+  bool claimInstallPrompt(String id) {
+    final task = state.taskById(id);
+    if (task == null || task.installPrompted) return false;
+    _replace(task.copyWith(installPrompted: true), persist: true);
+    return true;
+  }
+
+  /// 删除某个文件对应的全部下载任务（Library 删除文件时调用，进行中与已暂停的任务会被取消）。
   Future<void> removeTasksForFile({
     required String owner,
     required String repo,
@@ -291,7 +323,7 @@ class DownloadManager extends Notifier<DownloadManagerState>
         .toList(growable: false);
     if (matches.isEmpty) return;
     final backend = ref.read(downloadBackendProvider);
-    for (final task in matches.where((t) => t.isActive)) {
+    for (final task in matches.where((t) => t.isActive || t.status == DownloadStatus.paused)) {
       await backend.cancel(task.id);
     }
     _removeTasks(matches.map((t) => t.id));
@@ -327,50 +359,18 @@ class DownloadManager extends Notifier<DownloadManagerState>
     }
   }
 
-  /// 把任务标记为失败。
-  @override
-  void _fail(DownloadTaskInfo task, String message) {
-    _speedCalculators.remove(task.id);
-    final current = state.taskById(task.id) ?? task;
-    _replace(
-      current.copyWith(
-        status: DownloadStatus.failed,
-        error: message,
-        speedBytesPerSecond: 0,
-      ),
-      persist: true,
-    );
-  }
-
   void _removeTasks(Iterable<String> ids) {
     final removed = ids.toSet();
     final tasks = state.tasks.where((t) => !removed.contains(t.id)).toList(growable: false);
+    for (final id in removed) {
+      _speedCalculators.remove(id);
+      _lastProgressAt.remove(id);
+      _throttledProgress.remove(id);
+    }
     _setState(state.copyWith(tasks: tasks));
     final store = _store;
     if (store != null) {
       unawaited(_quietly(store.delete(removed.toList(growable: false)), '删除下载任务记录'));
-    }
-  }
-
-  Future<void> _persist(DownloadTaskInfo task) async {
-    final store = _store;
-    if (store == null) return;
-    try {
-      await store.upsert(task);
-    } on Exception catch (error) {
-      // 持久化失败不影响内存状态；下次状态变化会再次尝试
-      debugPrint('持久化下载任务失败：${task.fileName} $error');
-    }
-  }
-
-  @override
-  Future<void> _deleteFile(String? path) async {
-    if (path == null) return;
-    try {
-      final file = File(path);
-      if (await file.exists()) await file.delete();
-    } on FileSystemException catch (error) {
-      debugPrint('删除文件失败：$path $error');
     }
   }
 

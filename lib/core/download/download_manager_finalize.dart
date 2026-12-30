@@ -8,8 +8,38 @@ mixin _DownloadFinalization on Notifier<DownloadManagerState> {
   // 以下成员由 DownloadManager 提供
   Map<String, SpeedCalculator> get _speedCalculators;
   void _replace(DownloadTaskInfo updated, {bool persist = false});
-  void _fail(DownloadTaskInfo task, String message);
   Future<void> _deleteFile(String? path);
+
+  /// 把任务标记为失败（以当前状态为准，保留校验过程中记录的哈希等信息）。
+  void _fail(DownloadTaskInfo task, String message) {
+    _speedCalculators.remove(task.id);
+    final current = state.taskById(task.id) ?? task;
+    _replace(
+      current.copyWith(
+        status: DownloadStatus.failed,
+        error: message,
+        speedBytesPerSecond: 0,
+      ),
+      persist: true,
+    );
+  }
+
+  /// 把任务交给后端（入队 / 继续 / 重新下载）；后端抛出异常时把任务标记为失败，
+  /// 而不是让它停留在“等待中”等待一个后端并不认识的任务。
+  ///
+  /// 后端在入队被拒绝时抛出的是 [StateError]（属于 Error），因此这里不限定异常类型。
+  Future<void> _dispatch(
+    String what,
+    DownloadTaskInfo task,
+    Future<void> Function() action,
+  ) async {
+    try {
+      await action();
+    } catch (error, stackTrace) {
+      debugPrint('$what失败：$task $error\n$stackTrace');
+      _fail(task, toAppException(error).userMessage);
+    }
+  }
 
   /// 下载完成：校验 SHA-256，通过后写入 Library。
   Future<void> _finalize(DownloadTaskInfo snapshot) async {
@@ -18,6 +48,8 @@ mixin _DownloadFinalization on Notifier<DownloadManagerState> {
       _fail(snapshot, DownloadStrings.fileMissing);
       return;
     }
+    // 取消之后才到达的 complete 事件：保留“已取消”状态，已下载的文件交给用户重试或移除
+    if (state.taskById(snapshot.id)?.status == DownloadStatus.cancelled) return;
     _speedCalculators.remove(snapshot.id);
     _replace(
       snapshot.copyWith(

@@ -54,4 +54,31 @@ void main() {
 
     expect(find.byType(ErrorView), findsOneWidget);
   });
+
+  testWidgets('下载地址对路径中的特殊字符转义', (tester) async {
+    final downloads = FakeDownloadManager();
+    api.fileTexts['docs/my file.txt'] = 'hello';
+    usePhoneWindowSize(tester);
+    await tester.pumpWidget(
+      await buildTestApp(
+        child: const FileViewerPage(owner: 'ming', repo: 'store', path: 'docs/my file.txt', ref: 'main'),
+        overrides: commonOverrides(api, downloads: downloads),
+      ),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey<String>('file-code')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('file-download')));
+    await settle(tester);
+    expect(downloads.enqueued, hasLength(1));
+    expect(
+      downloads.enqueued.single.url,
+      'https://raw.githubusercontent.com/ming/store/main/docs/my%20file.txt',
+    );
+    expect(downloads.enqueued.single.fileName, 'my file.txt');
+
+    // Banner 的自动消失依赖 3.15s 定时器，推进时间以免测试结束时仍有挂起定时器。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ming_store/core/database/app_database.dart';
 import 'package:ming_store/core/database/translation_cache_dao.dart';
+import 'package:ming_store/core/database/translation_providers_dao.dart';
 import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/core/providers/database_provider.dart';
 import 'package:ming_store/core/translation/translation_models.dart';
@@ -52,12 +53,14 @@ void main() {
   ProviderContainer createContainer({
     required TranslationService Function() service,
     List<TranslationProviderConfig> providers = const <TranslationProviderConfig>[_configured],
+    bool overrideProviders = true,
   }) => ProviderContainer(
     retry: (retryCount, error) => null,
     overrides: [
       appDatabaseProvider.overrideWith((ref) => database),
-      translationProvidersProvider.overrideWithBuild((ref, notifier) => providers),
       translationServiceProvider.overrideWith((ref) => service()),
+      if (overrideProviders)
+        translationProvidersProvider.overrideWithBuild((ref, notifier) => providers),
     ],
   );
 
@@ -153,6 +156,31 @@ void main() {
       const request = TranslationRequest(text: 'hi', providerId: 'removed-id');
       expect(await container.read(translationProvider(request).future), 'HI');
       expect(service.calls, 1);
+    });
+
+    test('冷启动时等待供应商配置从磁盘加载完成，不会先经历「未配置」错误态', () async {
+      container.dispose();
+      await database.init();
+      await TranslationProvidersDao(database).saveAll(<TranslationProviderConfig>[
+        TranslationProviderConfig.deepSeek().copyWith(apiKey: 'sk-disk'),
+      ]);
+      // 不覆盖供应商列表：让 TranslationProviders 真正走一遍「默认值 → 异步加载」流程。
+      container = createContainer(service: () => service, overrideProviders: false);
+      const request = TranslationRequest(text: 'hi', providerId: 'deepseek');
+      final states = <AsyncValue<String>>[];
+      final subscription = container.listen(
+        translationProvider(request),
+        (_, next) => states.add(next),
+      );
+      expect(await container.read(translationProvider(request).future), 'HI');
+      expect(service.calls, 1);
+      expect(
+        states.where((state) => state.hasError),
+        isEmpty,
+        reason: '已配置的供应商不应在加载期间被判定为未配置',
+      );
+      expect(states.last, isA<AsyncData<String>>());
+      subscription.close();
     });
 
     test('翻译服务失败时异常原样抛出且不写缓存', () async {

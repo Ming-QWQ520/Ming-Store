@@ -1,11 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'package:ming_store/core/download/download_manager.dart';
-import 'package:ming_store/core/download/download_models.dart';
 import 'package:ming_store/core/download/install_prompt.dart';
 import 'package:ming_store/shared/widgets/app_state_views.dart';
 import 'package:ming_store/shared/widgets/dock_bottom_inset.dart';
@@ -31,38 +28,18 @@ class _DownloadsPageState extends ConsumerState<DownloadsPage> {
     super.dispose();
   }
 
-  /// 刚下载完成且尚未提示过的 APK：按规范 5.5 弹出“是否立即安装”。
-  void _promptInstallForCompleted(
-    DownloadManagerState? previous,
-    DownloadManagerState next,
-  ) {
-    final before = previous?.tasks ?? const <DownloadTaskInfo>[];
-    for (final task in next.tasks) {
-      if (!task.isApk || task.status != DownloadStatus.completed || task.installPrompted) {
-        continue;
-      }
-      final wasCompleted = before.any(
-        (old) => old.id == task.id && old.status == DownloadStatus.completed,
-      );
-      if (wasCompleted) continue;
-      ref.read(downloadManagerProvider.notifier).markInstallPrompted(task.id);
-      final path = task.localPath;
-      if (path == null) continue;
-      unawaited(
-        promptInstallApk(
-          context: context,
-          ref: ref,
-          fileName: task.fileName,
-          localPath: path,
-          verified: task.isVerified,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    ref.listen(downloadManagerProvider, _promptInstallForCompleted);
+    // 刚下载完成的 APK 按规范 5.5 弹出“是否立即安装”
+    ref.listen(
+      downloadManagerProvider,
+      (previous, next) => promptInstallForCompleted(
+        ref: ref,
+        context: context,
+        previous: previous,
+        next: next,
+      ),
+    );
     final ready = ref.watch(downloadManagerReadyProvider);
     return PageViewScope(
       child: PrismScaffold(

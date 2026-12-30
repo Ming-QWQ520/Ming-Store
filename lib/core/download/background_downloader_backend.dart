@@ -118,8 +118,13 @@ class BackgroundDownloaderBackend implements DownloadBackend {
 
   @override
   Future<void> retry(DownloadTaskInfo task, String proxiedUrl) async {
+    final downloadTask = _toDownloadTask(task, proxiedUrl);
+    // 优先从断点继续：网络中断失败的任务在后端仍保留着已下载的部分与恢复数据
+    //（按 taskId 复用）。先取消会连带删除这些数据，因此只在无法恢复时才取消并重新下载
+    //（任务已被取消、文件已下载完成但校验失败等情况）。
+    if (await _downloader.resume(downloadTask)) return;
     await _downloader.cancelTaskWithId(task.id);
-    await _downloader.enqueue(_toDownloadTask(task, proxiedUrl));
+    await _downloader.enqueue(downloadTask);
   }
 
   @override

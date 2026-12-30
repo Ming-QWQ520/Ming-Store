@@ -56,6 +56,18 @@ class FakeDownloadManager extends DownloadManager {
   @override
   Future<void> markInstallPrompted(String id) async => calls.add('markInstallPrompted:$id');
 
+  /// 与真实实现一致：记录调用并在状态中打上标记，第二次认领返回 false。
+  @override
+  bool claimInstallPrompt(String id) {
+    calls.add('markInstallPrompted:$id');
+    final tasks = [
+      for (final task in state.tasks)
+        if (task.id == id) task.copyWith(installPrompted: true) else task,
+    ];
+    state = DownloadManagerState(tasks: tasks, serviceRunning: state.serviceRunning);
+    return true;
+  }
+
   @override
   Future<void> removeTasksForFile({
     required String owner,

@@ -72,6 +72,17 @@ void main() {
       expect(DownloadTestEnv.backend.enqueued, hasLength(1));
     });
 
+    test('同一地址只有已暂停的任务时继续该任务，而不是再建一个写同一文件的任务', () async {
+      final first = await manager.enqueue(owner: 'o', repo: 'r', url: _url, fileName: 'app.apk');
+      await manager.pause(first);
+      final again = await manager.enqueue(owner: 'o', repo: 'r', url: _url, fileName: 'app.apk');
+      expect(again, first);
+      expect(taskOf(first).status, DownloadStatus.queued);
+      expect(DownloadTestEnv.backend.enqueued, hasLength(1));
+      expect(DownloadTestEnv.backend.resumed, [first]);
+      expect(container.read(downloadManagerProvider).tasks, hasLength(1));
+    });
+
     test('expectedSha256 被规范化为小写', () async {
       final id = await manager.enqueue(
         owner: 'o',

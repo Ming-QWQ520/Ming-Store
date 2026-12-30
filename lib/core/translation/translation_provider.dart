@@ -27,6 +27,9 @@ Duration? translationRetry(int retryCount, Object error) {
 /// 重新进入页面都不会再次请求翻译供应商。
 @Riverpod(retry: translationRetry)
 Future<String> translation(Ref ref, TranslationRequest request) async {
+  // 供应商列表是异步从磁盘加载的：必须等加载完成再选供应商，否则冷启动时会把
+  // 用户已配置的供应商当成「未填写 API Key」的默认值，先闪一次翻译失败。
+  await ref.read(translationProvidersProvider.notifier).ready;
   final config = _pickProvider(
     ref.watch(translationProvidersProvider),
     request.providerId,

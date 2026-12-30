@@ -140,7 +140,9 @@ class FileViewerPage extends ConsumerWidget {
   Future<void> _download(BuildContext context, WidgetRef ref, {required String gitRef}) async {
     final defaultBranch = ref.read(repoDetailProvider(owner, repo)).value?.defaultBranch ?? 'main';
     final branch = gitRef.isEmpty ? defaultBranch : gitRef;
-    final url = 'https://raw.githubusercontent.com/$owner/$repo/$branch/$path';
+    // 路径中的空格、括号等字符必须转义，否则拼出的地址无法访问。
+    final encodedPath = path.split('/').map(Uri.encodeComponent).join('/');
+    final url = 'https://raw.githubusercontent.com/$owner/$repo/$branch/$encodedPath';
     await ref.read(downloadManagerProvider.notifier).enqueue(
       owner: owner,
       repo: repo,
