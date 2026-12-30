@@ -39,6 +39,11 @@
                 android:resource="@xml/filepaths" />
         </provider>
 
+        <!-- flutter_local_notifications：通知栏动作按钮（暂停全部 / 继续全部）的接收器 -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

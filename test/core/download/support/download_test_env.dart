@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:ming_store/core/download/download_backend_provider.dart';
+import 'package:ming_store/core/download/download_manager.dart';
 import 'package:ming_store/core/download/download_storage.dart';
 import 'package:ming_store/core/download/local_database_provider.dart';
 import 'package:ming_store/core/providers/app_settings.dart';
@@ -9,14 +10,16 @@ import 'package:ming_store/core/providers/settings_provider.dart';
 import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
 
 import './fake_download_backend.dart';
+import './fake_summary_notification_sink.dart';
 
-/// 下载相关测试共用的环境：内存数据库 + 临时下载目录 + 伪后端。
+/// 下载相关测试共用的环境：内存数据库 + 临时下载目录 + 伪后端 + 伪汇总通知。
 class DownloadTestEnv {
   DownloadTestEnv._();
 
   static late Database database;
   static late Directory tempDir;
   static late FakeDownloadBackend backend;
+  static late FakeSummaryNotificationSink summarySink;
 
   static const String createTasks = '''
 CREATE TABLE IF NOT EXISTS download_tasks (
@@ -46,6 +49,7 @@ CREATE TABLE IF NOT EXISTS library_entries (
     await database.execute(createLibrary);
     tempDir = await Directory.systemTemp.createTemp('ming_store_download_test');
     backend = FakeDownloadBackend();
+    summarySink = FakeSummaryNotificationSink();
   }
 
   static Future<void> tearDown() async {
@@ -62,6 +66,8 @@ CREATE TABLE IF NOT EXISTS library_entries (
     Override? databaseOverride,
   }) => [
     downloadBackendProvider.overrideWith((ref) => backend),
+    // 真实实现会初始化 flutter_local_notifications，测试中一律替换为伪实现
+    summaryNotificationSinkProvider.overrideWith((ref) => summarySink),
     databaseOverride ?? localDatabaseProvider.overrideWith((ref) async => database),
     downloadStorageProvider.overrideWith((ref) async => DownloadStorage(baseDirectory: tempDir.path)),
     settingsProvider.overrideWithBuild(

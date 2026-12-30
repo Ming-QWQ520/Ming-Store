@@ -14,16 +14,19 @@ import 'package:ming_store/core/providers/settings_provider.dart';
 import 'package:ming_store/core/download/download_backend.dart';
 import 'package:ming_store/core/download/download_backend_provider.dart';
 import 'package:ming_store/core/download/download_models.dart';
+import 'package:ming_store/core/download/download_open_request.dart';
 import 'package:ming_store/core/download/download_storage.dart';
 import 'package:ming_store/core/download/download_task_store.dart';
 import 'package:ming_store/core/download/hash_verifier.dart';
 import 'package:ming_store/core/download/l10n/download_strings.dart';
 import 'package:ming_store/core/download/local_database_provider.dart';
 import 'package:ming_store/core/download/speed_calculator.dart';
+import 'package:ming_store/core/download/summary_notification.dart';
 
 part 'download_manager_events.dart';
 part 'download_manager_finalize.dart';
 part 'download_manager_helpers.dart';
+part 'download_manager_notification.dart';
 part 'download_manager_restore.dart';
 
 /// 下载管理器：维护全部下载任务的状态、持久化并在完成后写入 Library。
@@ -42,12 +45,14 @@ final downloadManagerReadyProvider = FutureProvider<void>(
 /// 任务状态每次变化都会落库；进度只更新内存状态并按 [progressThrottle] 节流。
 /// 启动恢复、事件处理与完成收尾分别位于三个 part 文件中；mixin 之间通过 `on`
 /// 声明依赖（收尾 ← 事件处理 ← 启动恢复），因此 `with` 的顺序不能随意调换。
+/// 状态每次变化后还会把汇总通知（“已完成 X / 总计 Y”与暂停 / 继续动作）同步到通知栏。
 class DownloadManager extends Notifier<DownloadManagerState>
     with
         _DownloadFinalization,
         _DownloadEventHandling,
         _DownloadRestore,
-        _DownloadHelpers {
+        _DownloadHelpers,
+        _DownloadSummaryNotification {
   /// 进度更新节流间隔（规范 5.3：500ms）。
   static const Duration progressThrottle = Duration(milliseconds: 500);
 
@@ -298,6 +303,8 @@ class DownloadManager extends Notifier<DownloadManagerState>
   void _setState(DownloadManagerState next) {
     _latestTasks = next.tasks;
     state = next.copyWith(serviceRunning: next.tasks.any((t) => t.isActive));
+    // 通知栏与界面共用同一份状态，放在节流之后避免高频刷新
+    _syncSummaryNotification();
   }
 
   /// 用新快照替换任务；[persist] 为 true 时同时落库。

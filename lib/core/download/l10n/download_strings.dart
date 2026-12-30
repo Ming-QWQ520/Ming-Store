@@ -16,6 +16,34 @@ abstract final class DownloadStrings {
   static const String notificationErrorTitle = '下载失败';
   static const String notificationErrorBody = '{filename}';
 
+  // ---- 汇总通知（flutter_local_notifications，显示总进度与“暂停全部 / 继续全部”）----
+  static const String summaryChannelName = '下载进度';
+  static const String summaryChannelDescription = '显示下载总进度，并提供“暂停全部 / 继续全部”操作';
+  static const String summaryRunningTitle = '正在下载 {count} 个文件';
+  static const String summaryPausedTitle = '下载已暂停';
+  static const String summaryBody = '已完成 {finished} / 总计 {total}';
+  static const String summaryPausedSuffix = '，已暂停 {paused}';
+  static const String summaryPauseAll = '暂停全部';
+  static const String summaryResumeAll = '继续全部';
+
+  /// 汇总通知标题：有进行中任务时显示数量，否则说明已全部暂停。
+  static String summaryTitleOf({required int running}) => running > 0
+      ? summaryRunningTitle.replaceFirst('{count}', '$running')
+      : summaryPausedTitle;
+
+  /// 汇总通知正文，例如“已完成 2 / 总计 5，已暂停 1”。
+  static String summaryBodyOf({
+    required int finished,
+    required int total,
+    required int paused,
+  }) {
+    final base = summaryBody
+        .replaceFirst('{finished}', '$finished')
+        .replaceFirst('{total}', '$total');
+    if (paused <= 0) return base;
+    return '$base${summaryPausedSuffix.replaceFirst('{paused}', '$paused')}';
+  }
+
   /// 通知栏的完整配置。
   static const DownloadNotificationText notificationText = DownloadNotificationText(
     runningTitle: notificationRunningTitle,

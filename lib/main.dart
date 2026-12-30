@@ -7,8 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ming_store/app/l10n/app_ui_localizations.dart';
 import 'package:ming_store/app/liquid_glass/liquid_glass_tier_mapper.dart';
 import 'package:ming_store/app/router/app_router.dart';
+import 'package:ming_store/app/router/route_paths.dart';
 import 'package:ming_store/app/theme/app_theme.dart';
 import 'package:ming_store/app/widgets/dynamic_island.dart';
+import 'package:ming_store/core/download/download_open_request.dart';
 import 'package:ming_store/core/providers/app_settings.dart';
 import 'package:ming_store/core/providers/settings_provider.dart';
 
@@ -51,6 +53,10 @@ class _MingStoreAppState extends ConsumerState<MingStoreApp> {
     final settings = ref.watch(settingsProvider);
     final router = ref.watch(routerProvider);
     final seedColor = settings.seedColor;
+    // 点击系统通知（汇总通知或每个任务的进度通知）时跳转到下载管理页。
+    ref.listen(downloadOpenRequestProvider, (previous, next) {
+      if (next.hasValue) router.go(RoutePaths.downloads);
+    });
     return PrismApp(
       debugShowCheckedModeBanner: false,
       title: 'Ming-Store',

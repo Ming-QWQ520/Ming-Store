@@ -13,6 +13,8 @@ final downloadBackendProvider = Provider<DownloadBackend>((ref) {
 /// 通知栏点击事件流（元素为被点击任务的 id）。
 ///
 /// 原生侧点击通知会拉起 App；路由层可以监听此流跳转到下载管理页。
+/// 若还需要响应汇总通知（点击通知主体）的点击，请改用统一的
+/// `downloadOpenRequestProvider`（见 `download_open_request.dart`），它同时覆盖这两类通知。
 final downloadNotificationTapProvider = StreamProvider<String>((ref) {
   // Stream 没有 whereType，先用 where 过滤再 cast 到具体事件类型
   return ref

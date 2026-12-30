@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 下载汇总通知的状态栏小图标：白色单色（系统只取 alpha 通道），24dp 的“向下箭头 + 底线”图形。 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- 箭头竖杆 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M11,3 h2 v9 h-2 z" />
+    <!-- 箭头三角头部 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,17 L6,10.5 L18,10.5 z" />
+    <!-- 底线 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M5,19 h14 v2 h-14 z" />
+</vector>
