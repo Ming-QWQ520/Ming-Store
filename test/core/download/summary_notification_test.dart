@@ -326,36 +326,36 @@ void main() {
 
     test('相同内容不重复发送', () async {
       final sink = createSink();
-      await sink().show(content(10));
-      await sink().show(content(10));
+      await sink.show(content(10));
+      await sink.show(content(10));
       expect(sent, hasLength(1));
     });
 
     test('仅进度变化时节流发送，且只发送最新进度', () async {
       final sink = createSink();
-      await sink().show(content(10));
-      await sink().show(content(20));
+      await sink.show(content(10));
+      await sink.show(content(20));
       expect(sent.map((c) => c.progressPercent), [10], reason: '节流窗口内不发送');
-      await sink().show(content(30));
+      await sink.show(content(30));
       await _pump();
       expect(sent.map((c) => c.progressPercent), [10, 30]);
     });
 
     test('文案或动作集合变化时立即发送', () async {
       final sink = createSink();
-      await sink().show(content(10));
-      await sink().show(content(10, paused: 1));
+      await sink.show(content(10));
+      await sink.show(content(10, paused: 1));
       expect(sent, hasLength(2), reason: '出现“继续全部”动作，不必等待节流窗口');
     });
 
     test('通知未显示时 cancel 不调用撤销；有待发送更新时 cancel 会丢弃它', () async {
       final sink = createSink();
-      await sink().cancel();
+      await sink.cancel();
       expect(cancelCalls, 0);
 
-      await sink().show(content(10));
-      await sink().show(content(20));
-      await sink().cancel();
+      await sink.show(content(10));
+      await sink.show(content(20));
+      await sink.cancel();
       expect(cancelCalls, 1);
       await _pump();
       expect(sent, hasLength(1), reason: '排队中的进度不再发送');
@@ -364,10 +364,10 @@ void main() {
     test('发送过程中收到 cancel，发送完成后仍会撤销通知', () async {
       final gate = Completer<void>();
       final sink = createSink(beforeSend: () => gate.future);
-      final showing = sink().show(content(10));
+      final showing = sink.show(content(10));
       await Future<void>.delayed(Duration.zero);
 
-      await sink().cancel();
+      await sink.cancel();
       expect(cancelCalls, 0, reason: '发送尚未完成，先登记撤销');
 
       gate.complete();
@@ -379,10 +379,10 @@ void main() {
 
     test('dispose 之后不再发送', () async {
       final sink = createSink();
-      await sink().show(content(10));
-      sink().dispose();
-      await sink().show(content(50));
-      await sink().cancel();
+      await sink.show(content(10));
+      sink.dispose();
+      await sink.show(content(50));
+      await sink.cancel();
       expect(sent, hasLength(1));
       expect(cancelCalls, 0);
     });
