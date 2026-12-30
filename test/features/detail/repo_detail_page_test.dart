@@ -362,9 +362,15 @@ void main() {
     await selectTab(tester, DetailTab.contributors);
     expect(api.count('listContributors'), 1);
     expect(find.byKey(const ValueKey<String>('contributor-contributor0')), findsOneWidget);
-    expect(find.text(DetailStrings.viewMoreContributors), findsOneWidget);
-    // 首页加载 25 位，Tab 内只展示前 20 位。
-    expect(find.byType(ContributorCell), findsNWidgets(ContributorsTab.previewCount));
+    // 网格按需构建：“查看更多”位于视口下方，先滚动到底部再断言。
+    final viewMore = find.text(DetailStrings.viewMoreContributors);
+    for (var attempt = 0; attempt < 12 && viewMore.hitTestable().evaluate().isEmpty; attempt++) {
+      await tester.drag(find.byType(CustomScrollView).last, const Offset(0, -300));
+      await tester.pump();
+    }
+    expect(viewMore, findsOneWidget);
+    // 首页加载 25 位，Tab 内只取前 20 位（网格懒构建，已构建数量不超过 20）。
+    expect(find.byType(ContributorCell), findsAtMostNWidgets(ContributorsTab.previewCount));
 
     await selectTab(tester, DetailTab.watchers);
     expect(find.byKey(const ValueKey<String>('watchers-stars')), findsOneWidget);
