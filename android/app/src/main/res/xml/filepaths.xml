@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  open_filex 的 FileProvider 可共享目录。
+  应用专属目录（path_provider 的 documents 目录，下载文件存放处）不在 files-path /
+  cache-path 覆盖范围内，因此需要 root-path 才能为下载的 APK 与文件生成 content URI。
+  与 open_filex README 给出的配置保持一致。
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-path
+        name="external-path"
+        path="." />
+    <external-cache-path
+        name="external-cache-path"
+        path="." />
+    <external-files-path
+        name="external-files-path"
+        path="." />
+    <files-path
+        name="files_path"
+        path="." />
+    <cache-path
+        name="cache-path"
+        path="." />
+    <root-path
+        name="root"
+        path="." />
+</paths>
