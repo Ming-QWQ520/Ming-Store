@@ -370,7 +370,10 @@ void main() {
     }
     expect(viewMore, findsOneWidget);
     // 首页加载 25 位，Tab 内只取前 20 位（网格懒构建，已构建数量不超过 20）。
-    expect(find.byType(ContributorCell), findsAtMostNWidgets(ContributorsTab.previewCount));
+    expect(
+      find.byType(ContributorCell).evaluate().length,
+      lessThanOrEqualTo(ContributorsTab.previewCount),
+    );
 
     await selectTab(tester, DetailTab.watchers);
     expect(find.byKey(const ValueKey<String>('watchers-stars')), findsOneWidget);
