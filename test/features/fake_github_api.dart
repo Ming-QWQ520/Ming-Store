@@ -227,7 +227,7 @@ class FakeGitHubApi implements GitHubApi {
       throw failure;
     }
     final filtered = pulls.where((pull) => state == IssueStateFilter.all || pull.state == state.name).toList();
-    return _page(filtered, page, perPage);
+    return _page(filtered, page, perPage).items;
   }
 
   @override

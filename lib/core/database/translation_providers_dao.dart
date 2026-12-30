@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:ming_store/core/database/app_database.dart';
 import 'package:ming_store/core/database/storage_guard.dart';
 import 'package:ming_store/core/translation/translation_models.dart';
-import 'package:sqflite/sqflite.dart';
 
 /// 翻译供应商配置（`translation_providers`），每行保存一份配置的 JSON。
 class TranslationProvidersDao {
