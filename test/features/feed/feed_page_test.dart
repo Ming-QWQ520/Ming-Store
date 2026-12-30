@@ -128,6 +128,12 @@ void main() {
     await tester.drag(find.byType(CustomScrollView).first, const Offset(0, -6000));
     await settle(tester);
     expect(api.count('listFeedRepositories'), 3);
+    // 滚动直到底部提示进入视口（SliverList 只构建可见范围内的子项）。
+    final scrollable = find.descendant(
+      of: find.byType(CustomScrollView).first,
+      matching: find.byType(Scrollable),
+    ).first;
+    await tester.scrollUntilVisible(find.text(FeedStrings.noMore), 300, scrollable: scrollable);
     expect(find.text(FeedStrings.noMore), findsOneWidget);
     expect(find.text('ming/app35'), findsOneWidget);
   });
