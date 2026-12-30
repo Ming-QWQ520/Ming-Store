@@ -106,7 +106,8 @@ void main() {
         child: Builder(
           builder: (context) {
             resolved = GhImage.resolveUrl(context, 'https://github.com/o/r/raw/main/a.png');
-            return const GhImage(url: '', width: 40, height: 40);
+            // 放在 Center（宽松约束）下，模拟 Row/Column 中的真实使用方式。
+            return const Center(child: GhImage(url: '', width: 40, height: 40));
           },
         ),
       ),

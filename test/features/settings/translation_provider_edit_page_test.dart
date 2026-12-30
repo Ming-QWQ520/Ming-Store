@@ -117,10 +117,12 @@ void main() {
     await tester.enterText(field(2), 'sk-test');
     await tester.enterText(field(3), 'my-model');
     await tester.enterText(field(4), 'X-Title: hello');
+    // 保存后编辑页会跳转到供应商列表，因此先取得容器再触发保存。
+    final container = containerOf(tester);
     await tester.tap(find.text(CommonStrings.save));
     await tester.pumpAndSettle();
 
-    final providers = containerOf(tester).read(translationProvidersProvider);
+    final providers = container.read(translationProvidersProvider);
     expect(providers, hasLength(2));
     final saved = providers.last;
     expect(saved.name, 'MyProvider');
@@ -159,10 +161,12 @@ void main() {
 
     await tester.enterText(field(2), 'sk-deepseek');
     await tester.enterText(field(3), 'deepseek-reasoner');
+    // 保存后编辑页会跳转到供应商列表，因此先取得容器再触发保存。
+    final container = containerOf(tester);
     await tester.tap(find.text(CommonStrings.save));
     await tester.pumpAndSettle();
 
-    final providers = containerOf(tester).read(translationProvidersProvider);
+    final providers = container.read(translationProvidersProvider);
     expect(providers, hasLength(1));
     expect(providers.single.id, AppSettings.deepSeekProviderId);
     expect(providers.single.apiKey, 'sk-deepseek');

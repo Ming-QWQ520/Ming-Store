@@ -30,11 +30,12 @@ class _InfiniteScrollListenerState extends State<InfiniteScrollListener> {
     if (notification.depth != 0 || notification.metrics.axis != Axis.vertical) {
       return false;
     }
-    if (notification is ScrollUpdateNotification ||
-        notification is ScrollEndNotification) {
-      if (notification.metrics.extentAfter < widget.threshold) {
-        _scheduleLoadMore();
-      }
+    // 只响应用户产生的位移：ScrollEnd 与内容增高引起的零位移更新不重复触发，
+    // 避免一次滚动在下一页加载完成后立刻再加载一页。
+    if (notification is ScrollUpdateNotification &&
+        (notification.scrollDelta ?? 0) != 0 &&
+        notification.metrics.extentAfter < widget.threshold) {
+      _scheduleLoadMore();
     }
     return false;
   }

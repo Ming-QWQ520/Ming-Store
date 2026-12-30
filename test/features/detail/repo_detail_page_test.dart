@@ -193,6 +193,10 @@ void main() {
     expect(downloads.enqueued.single.releaseTag, 'v2.0.0');
     expect(downloads.enqueued.single.isApk, isTrue);
     expect(find.text(DetailStrings.downloadQueued), findsOneWidget);
+
+    // Banner 的自动消失依赖 3.15s 定时器，推进时间以免测试结束时仍有挂起定时器。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('本地已有旧版本时显示更新按钮', (tester) async {

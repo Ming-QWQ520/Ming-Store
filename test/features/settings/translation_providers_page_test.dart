@@ -124,6 +124,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(containerOf(tester, TranslationProvidersPage).read(activeTranslationProviderIdProvider), 'custom');
     expect(find.text(SettingsStrings.providerSetActive), findsOneWidget);
+
+    // Banner 的自动消失依赖 3.15s 定时器，推进时间以免测试结束时仍有挂起定时器。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('删除需确认，确认后从列表移除', (tester) async {
@@ -147,6 +151,10 @@ void main() {
     expect(find.text('Custom'), findsNothing);
     expect(containerOf(tester, TranslationProvidersPage).read(translationProvidersProvider), hasLength(1));
     expect(find.text(SettingsStrings.providerDeleted), findsOneWidget);
+
+    // Banner 的自动消失依赖 3.15s 定时器，推进时间以免测试结束时仍有挂起定时器。
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('只剩一个供应商时没有删除入口，remove 也不会删除', (tester) async {
