@@ -67,9 +67,17 @@ void main() {
   /// 点击底部 Tab 并等待切换动画结束。
   Future<void> selectTab(WidgetTester tester, DetailTab tab) async {
     final finder = find.byKey(ValueKey<String>('detail-tab-${tab.name}'));
-    // Tab 栏可横向滚动，靠后的 Tab 在手机宽度下位于视口之外，先滚动到可见再点击。
-    await tester.ensureVisible(finder);
-    await tester.pump();
+    // Tab 栏可横向滚动，靠后的 Tab 在手机宽度下位于视口之外：先把 Tab 栏滚到该 Tab 可点击。
+    final tabBar = find.byType(DetailTabBar);
+    final tabScrollable = find
+        .descendant(of: tabBar, matching: find.byType(Scrollable))
+        .first;
+    for (var attempt = 0;
+        attempt < 12 && finder.hitTestable().evaluate().isEmpty;
+        attempt++) {
+      await tester.drag(tabScrollable, const Offset(-120, 0));
+      await tester.pump();
+    }
     await tester.tap(finder);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

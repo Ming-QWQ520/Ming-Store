@@ -59,7 +59,8 @@ class ContributorsTab extends ConsumerWidget {
                   crossAxisCount: 4,
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 8,
-                  childAspectRatio: 0.85,
+                  // 单元格需容纳头像 + 两行文字；在大字号 / 测试字体下 0.85 会纵向溢出。
+                childAspectRatio: 0.72,
                 ),
                 itemCount: items.length,
                 itemBuilder: (context, index) =>
