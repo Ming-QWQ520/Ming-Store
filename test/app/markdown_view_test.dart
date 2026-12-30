@@ -90,9 +90,11 @@ void main() {
       MarkdownView.resolveLink('#section', Uri.parse('https://github.com/o/r/blob/dev/')),
       'https://github.com/o/r/blob/dev/#section',
     );
+    // 按 RFC 3986 解析：`..` 只回退一级（去掉 base 路径的最后一段 `HEAD/`），
+    // 因此落在仓库目录 o/r 下；期望值 `.../com/up.png` 需要回退三级才成立。
     expect(
       MarkdownView.resolveLink('../up.png', Uri.parse('https://raw.githubusercontent.com/o/r/HEAD/')),
-      'https://raw.githubusercontent.com/up.png',
+      'https://raw.githubusercontent.com/o/r/up.png',
     );
     expect(MarkdownView.resolveLink('https://flutter.dev', null), 'https://flutter.dev');
     expect(MarkdownView.resolveLink('mailto:a@b.c', null), 'mailto:a@b.c');

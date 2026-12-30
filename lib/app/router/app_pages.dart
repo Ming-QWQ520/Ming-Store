@@ -12,10 +12,18 @@ class ShellPage extends Page<void> {
   final Widget child;
 
   @override
-  Route<void> createRoute(BuildContext context) => HomeRoute<void>(
-    builder: (_) => child,
-    settings: this,
-  );
+  Route<void> createRoute(BuildContext context) {
+    // Navigator 对同 key 的 Page 只做原地更新（调用 route 的 _updateSettings 换入新的
+    // Page），不会再次调用 createRoute；而 HomeRoute 的 builder 在构造时就固定了。
+    // 切换底部分支时 go_router 会用新的 navigationShell 重新生成 ShellPage，因此
+    // 必须在构建时从 settings 读取最新的 child，否则 AppShell 永远停留在首个分支。
+    late final HomeRoute<void> route;
+    route = HomeRoute<void>(
+      builder: (_) => (route.settings as ShellPage).child,
+      settings: this,
+    );
+    return route;
+  }
 }
 
 /// 全屏子页面：复用 prism_ui 的 [CardPageRoute]（iOS 风格推入、边缘拖拽返回）。
@@ -25,10 +33,16 @@ class AppCardPage extends Page<void> {
   final Widget child;
 
   @override
-  Route<void> createRoute(BuildContext context) => CardPageRoute<void>(
-    builder: (_) => child,
-    settings: this,
-  );
+  Route<void> createRoute(BuildContext context) {
+    // 同 [ShellPage]：路径不变而查询参数（如 ref）变化时 go_router 会原地更新 Page，
+    // 这里在构建时读取最新的 child，让页面参数随之刷新。
+    late final CardPageRoute<void> route;
+    route = CardPageRoute<void>(
+      builder: (_) => (route.settings as AppCardPage).child,
+      settings: this,
+    );
+    return route;
+  }
 }
 
 /// 按 [GoRouterState] 构造全屏卡片页面。

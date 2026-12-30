@@ -5,8 +5,12 @@ import 'package:ming_store/core/download/download_models.dart';
 
 /// 可编程的伪下载后端：记录调用，并由测试显式推送事件。
 class FakeDownloadBackend implements DownloadBackend {
+  /// 同步广播控制器：`emit*` 返回前事件就已交给监听者。
+  ///
+  /// 下载管理器对事件何时到达没有任何假设（真实后端经平台通道异步送达），
+  /// 这里选择同步送达只是让“推送事件 → 断言状态”的用例不必再等待事件循环。
   final StreamController<DownloadBackendEvent> _controller =
-      StreamController<DownloadBackendEvent>.broadcast();
+      StreamController<DownloadBackendEvent>.broadcast(sync: true);
 
   final List<String> enqueued = [];
   final List<String> enqueuedUrls = [];

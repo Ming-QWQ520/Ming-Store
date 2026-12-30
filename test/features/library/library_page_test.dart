@@ -72,6 +72,20 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 500));
 }
 
+/// 推进包含真实文件 IO 的页面流程。
+///
+/// testWidgets 的测试体运行在 FakeAsync 中：dart:io 的完成回调要等真实事件循环，
+/// 而它的后续微任务又只能由 pump 送回。因此每一轮先用 runAsync 让出事件循环，
+/// 再用 settle 把完成回调之后的状态变化与重建跑完。
+Future<void> settleIo(WidgetTester tester, {int rounds = 6}) async {
+  for (var i = 0; i < rounds; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await settle(tester);
+  }
+}
+
 void main() {
   late InMemoryLibraryRepository repository;
   late FakeDownloadManager manager;
@@ -188,10 +202,13 @@ void main() {
   });
 
   testWidgets('删除需确认：删除记录、取消对应下载任务并删除文件', (tester) async {
-    final dir = await Directory.systemTemp.createTemp('ming_store_library_test');
+    // dart:io 的真实异步操作必须放进 runAsync，否则 FakeAsync 下测试体会一直等待
+    final dir = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('ming_store_library_test'),
+    ))!;
     addTearDown(() => dir.delete(recursive: true));
     final file = File('${dir.path}/app.apk');
-    await file.writeAsString('apk');
+    await tester.runAsync(() => file.writeAsString('apk'));
     final target = entry('ming', 'app', 'app.apk', downloadedAt: DateTime(2026, 1, 2), localPath: file.path);
     await pumpPage(tester, entries: [target, entry('other', 'tool', 'tool.apk')]);
 
@@ -204,10 +221,11 @@ void main() {
     await tester.tap(
       find.descendant(of: find.byType(AlertDialog), matching: find.text(LibraryStrings.deleteConfirm)),
     );
-    await settle(tester);
+    // 确认后的删除流程会访问磁盘（检查并删除文件）
+    await settleIo(tester);
     expect(repository.deleted, [target.id]);
     expect(manager.calls, ['removeTasksForFile:ming/app/app.apk']);
-    expect(await file.exists(), isFalse);
+    expect(await tester.runAsync(file.exists), isFalse);
     expect(find.text(LibraryStrings.deleteTitle), findsNothing);
     expect(find.text('tool.apk'), findsOneWidget);
   });

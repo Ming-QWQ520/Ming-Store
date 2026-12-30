@@ -58,11 +58,20 @@ class DownloadManager extends Notifier<DownloadManagerState>
   bool _restored = false;
   DownloadTaskStore? _store;
 
+  /// 最近一次状态的 task 列表。
+  ///
+  /// Riverpod 禁止在 `onDispose` 回调里读取 `state`，而销毁时要把最新任务列表落库，
+  /// 因此每次更新状态时同步维护这份引用，[_dispose] 只读取它。
+  List<DownloadTaskInfo> _latestTasks = const [];
+
   /// 恢复完成前到达的事件先缓存，恢复后再回放。
   final List<DownloadBackendEvent> _bufferedEvents = [];
   final Map<String, SpeedCalculator> _speedCalculators = {};
+  @override
   final Map<String, DateTime> _lastProgressAt = {};
+  @override
   final Map<String, DownloadTaskInfo> _throttledProgress = {};
+  @override
   final Map<String, Timer> _progressTimers = {};
 
   /// 数据库恢复完成（或失败）后完成；失败后再次读取会重新尝试恢复。
@@ -83,7 +92,9 @@ class DownloadManager extends Notifier<DownloadManagerState>
   @override
   DownloadManagerState build() {
     final backend = ref.read(downloadBackendProvider);
+    _latestTasks = const [];
     _subscription = backend.events.listen(_onEvent);
+    // 回调内只能使用字段，不能读取 state / 调用 ref（Riverpod 的生命周期断言）
     ref.onDispose(_dispose);
     // 尽早恢复任务列表：灵动岛等页面在下载页之前就会读取下载状态
     unawaited(ready);
@@ -283,11 +294,14 @@ class DownloadManager extends Notifier<DownloadManagerState>
 
   // ---------------------------------------------------------------- 状态与持久化
 
+  @override
   void _setState(DownloadManagerState next) {
+    _latestTasks = next.tasks;
     state = next.copyWith(serviceRunning: next.tasks.any((t) => t.isActive));
   }
 
   /// 用新快照替换任务；[persist] 为 true 时同时落库。
+  @override
   void _replace(DownloadTaskInfo updated, {bool persist = false}) {
     final index = state.tasks.indexWhere((t) => t.id == updated.id);
     if (index == -1) return;
@@ -307,6 +321,7 @@ class DownloadManager extends Notifier<DownloadManagerState>
   }
 
   /// 把任务标记为失败。
+  @override
   void _fail(DownloadTaskInfo task, String message) {
     _speedCalculators.remove(task.id);
     final current = state.taskById(task.id) ?? task;
@@ -341,6 +356,7 @@ class DownloadManager extends Notifier<DownloadManagerState>
     }
   }
 
+  @override
   Future<void> _deleteFile(String? path) async {
     if (path == null) return;
     try {
@@ -363,7 +379,7 @@ class DownloadManager extends Notifier<DownloadManagerState>
     _bufferedEvents.clear();
     final store = _store;
     if (store != null) {
-      unawaited(_quietly(store.upsertAll(state.tasks), '保存下载任务列表'));
+      unawaited(_quietly(store.upsertAll(_latestTasks), '保存下载任务列表'));
     }
   }
 }

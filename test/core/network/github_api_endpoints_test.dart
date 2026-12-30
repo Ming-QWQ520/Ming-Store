@@ -7,18 +7,25 @@ import '../github_fixtures.dart';
 
 void main() {
   late FakeHttpAdapter adapter;
-  late GitHubApiImpl api;
+
+  /// 创建被测对象；必须在测试给 [adapter] 赋值**之后**调用。
+  ///
+  /// Dio 只持有创建时传入的适配器实例，之后再给 `adapter` 变量重新赋值
+  /// 不会影响已经创建好的 Dio，因此不能在 `setUp` 里一次性创建。
+  GitHubApiImpl create() {
+    final client = Dio(GitHubApiImpl.baseOptions());
+    client.httpClientAdapter = adapter;
+    return GitHubApiImpl(dio: client, useGhProxy: true);
+  }
 
   setUp(() {
     adapter = FakeHttpAdapter.json(const <String, Object?>{});
-    final client = Dio(GitHubApiImpl.baseOptions());
-    client.httpClientAdapter = adapter;
-    api = GitHubApiImpl(dio: client, useGhProxy: true);
   });
 
   group('仓库', () {
     test('getRepo 解析仓库', () async {
       adapter = FakeHttpAdapter.json(repoJson(3));
+      final api = create();
       final repo = await api.getRepo('owner', 'repo');
       expect(repo.fullName, 'owner/repo3');
       expect(repo.stargazersCount, 30);
@@ -32,6 +39,7 @@ void main() {
         <String, Object?>{'number': 1},
         <String, Object?>{'number': 2, 'pull_request': <String, Object?>{}},
       ]);
+      final api = create();
       final issues = await api.listIssues(
         owner: 'o',
         repo: 'r',
@@ -55,9 +63,12 @@ void main() {
       adapter = FakeHttpAdapter.sequence(<FakeHandler>[
         FakeHttpAdapter.json(<Object?>[
           <String, Object?>{'number': 1, 'title': 'PR'},
-        ]),
-        FakeHttpAdapter.json(<String, Object?>{'number': 2, 'title': 'PR2'}),
+        ]).call,
+        FakeHttpAdapter.json(
+          <String, Object?>{'number': 2, 'title': 'PR2'},
+        ).call,
       ]);
+      final api = create();
       final pulls = await api.listPulls(owner: 'o', repo: 'r', sort: IssueSort.updated);
       expect(pulls.single.isPullRequest, isTrue);
       expect(adapter.requests.single.queryParameters['state'], 'open');
@@ -67,14 +78,17 @@ void main() {
 
     test('Issue 详情、评论与 PR 文件', () async {
       adapter = FakeHttpAdapter.sequence(<FakeHandler>[
-        FakeHttpAdapter.json(<String, Object?>{'number': 7, 'title': 'Crash'}),
+        FakeHttpAdapter.json(
+          <String, Object?>{'number': 7, 'title': 'Crash'},
+        ).call,
         FakeHttpAdapter.json(<Object?>[
           <String, Object?>{'id': 1, 'body': '+1'},
-        ]),
+        ]).call,
         FakeHttpAdapter.json(<Object?>[
           <String, Object?>{'filename': 'a.dart', 'status': 'modified'},
-        ]),
+        ]).call,
       ]);
+      final api = create();
       expect((await api.getIssue('o', 'r', 7)).title, 'Crash');
       expect(adapter.requests.first.path, '/repos/o/r/issues/7');
       final comments = await api.listIssueComments(owner: 'o', repo: 'r', number: 7, perPage: 5);
@@ -93,22 +107,23 @@ void main() {
           'workflow_runs': <Object?>[
             <String, Object?>{'id': 1, 'status': 'completed', 'conclusion': 'success'},
           ],
-        }),
+        }).call,
         FakeHttpAdapter.json(<String, Object?>{
           'jobs': <Object?>[
             <String, Object?>{'id': 2, 'name': 'build'},
           ],
-        }),
+        }).call,
         FakeHttpAdapter.json(<Object?>[
           <String, Object?>{'login': 'a', 'contributions': 5},
-        ]),
+        ]).call,
         FakeHttpAdapter.json(<Object?>[
           <String, Object?>{'name': 'main', 'commit': <String, Object?>{'sha': 's'}},
-        ]),
+        ]).call,
         FakeHttpAdapter.json(<Object?>[
           <String, Object?>{'login': 'fan'},
-        ]),
+        ]).call,
       ]);
+      final api = create();
       final runs = await api.listWorkflowRuns(owner: 'o', repo: 'r', branch: 'dev');
       expect(runs.single.isSuccess, isTrue);
       expect(adapter.requests.first.queryParameters['branch'], 'dev');
@@ -124,7 +139,8 @@ void main() {
     });
 
     test('空仓库 contributors 返回 204 时得到空列表', () async {
-      adapter = FakeHttpAdapter(FakeHttpAdapter.text('', statusCode: 204));
+      adapter = FakeHttpAdapter(FakeHttpAdapter.text('', statusCode: 204).call);
+      final api = create();
       expect(await api.listContributors(owner: 'o', repo: 'r'), isEmpty);
     });
   });
@@ -134,14 +150,15 @@ void main() {
       adapter = FakeHttpAdapter.sequence(<FakeHandler>[
         FakeHttpAdapter.json(<Object?>[
           <String, Object?>{'sha': 'abc', 'commit': <String, Object?>{'message': 'M'}},
-        ]),
+        ]).call,
         FakeHttpAdapter.json(<String, Object?>{
           'sha': 'abc',
           'commit': <String, Object?>{'message': 'M'},
           'stats': <String, Object?>{'additions': 3, 'deletions': 1, 'total': 4},
           'files': <Object?>[],
-        }),
+        }).call,
       ]);
+      final api = create();
       final commits = await api.listCommits(owner: 'o', repo: 'r', sha: 'dev', perPage: 5);
       expect(commits.single.title, 'M');
       final query = adapter.requests.first.queryParameters;
@@ -156,14 +173,18 @@ void main() {
   group('Release', () {
     test('getLatestRelease 404 返回 null，成功时解析', () async {
       adapter = FakeHttpAdapter.sequence(<FakeHandler>[
-        FakeHttpAdapter.json(const <String, Object?>{'message': 'Not Found'}, statusCode: 404),
+        FakeHttpAdapter.json(
+          const <String, Object?>{'message': 'Not Found'},
+          statusCode: 404,
+        ).call,
         FakeHttpAdapter.json(<String, Object?>{
           'tag_name': 'v2',
           'assets': <Object?>[
             <String, Object?>{'name': 'app.apk'},
           ],
-        }),
+        }).call,
       ]);
+      final api = create();
       expect(await api.getLatestRelease('o', 'r'), isNull);
       final release = await api.getLatestRelease('o', 'r');
       expect(release?.tagName, 'v2');
@@ -175,6 +196,7 @@ void main() {
         <String, Object?>{'tag_name': 'v1'},
         <String, Object?>{'tag_name': 'v2'},
       ]);
+      final api = create();
       final releases = await api.listReleases(owner: 'o', repo: 'r');
       expect(releases.map((r) => r.tagName), <String>['v1', 'v2']);
     });

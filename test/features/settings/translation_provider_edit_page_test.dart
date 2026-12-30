@@ -24,7 +24,10 @@ void main() {
   setUpAll(sqfliteFfiInit);
 
   setUp(() {
-    databaseFactory = databaseFactoryFfi;
+    // widget 测试运行在 FakeAsync 中：databaseFactoryFfi 在独立 isolate 里执行 SQL，
+    // 其完成依赖真实事件循环，pumpAndSettle 等不到（保存写入会在断言之后才完成）；
+    // 无 isolate 的工厂同步执行，结果通过微任务返回，可以被 pump 冲刷出来。
+    databaseFactory = databaseFactoryFfiNoIsolate;
     database = AppDatabase.memory();
   });
 

@@ -55,7 +55,10 @@ void main() {
   setUpAll(sqfliteFfiInit);
 
   setUp(() {
-    databaseFactory = databaseFactoryFfi;
+    // widget 测试运行在 FakeAsync 中：databaseFactoryFfi 在独立 isolate 里执行 SQL，
+    // 其完成依赖真实事件循环，pumpAndSettle 等不到；无 isolate 的工厂同步执行，
+    // 结果通过微任务返回，可以被 pump 冲刷出来。
+    databaseFactory = databaseFactoryFfiNoIsolate;
     database = AppDatabase.memory();
   });
 
@@ -94,6 +97,12 @@ void main() {
     description: 'IconButton($tooltip)',
   );
 
+  /// 指定供应商那一行里的图标按钮：列表有多条时，每行都带同样的删除按钮。
+  Finder rowIconButton(String providerName, String tooltip) => find.descendant(
+    of: find.widgetWithText(DecorationListItem, providerName),
+    matching: iconButton(tooltip),
+  );
+
   testWidgets('列表显示名称、模型、配置状态与当前供应商', (tester) async {
     await pumpProviders(tester, providers: [TranslationProviderConfig.deepSeek(), _custom]);
 
@@ -121,7 +130,7 @@ void main() {
     await pumpProviders(tester, providers: [TranslationProviderConfig.deepSeek(), _custom]);
     expect(find.text('Custom'), findsOneWidget);
 
-    await tester.tap(iconButton(CommonStrings.delete));
+    await tester.tap(rowIconButton('Custom', CommonStrings.delete));
     await tester.pumpAndSettle();
     expect(find.text(SettingsStrings.deleteProviderTitle), findsOneWidget);
 
@@ -130,8 +139,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Custom'), findsOneWidget);
 
-    await tester.tap(iconButton(CommonStrings.delete));
+    await tester.tap(rowIconButton('Custom', CommonStrings.delete));
     await tester.pumpAndSettle();
+    // 对话框里的“删除”按钮是唯一的文本匹配（图标按钮的 tooltip 不是 Text）。
     await tester.tap(find.text(CommonStrings.delete).last);
     await tester.pumpAndSettle();
     expect(find.text('Custom'), findsNothing);

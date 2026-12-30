@@ -22,6 +22,8 @@ void main() {
     await DownloadTestEnv.setUp();
     container = ProviderContainer(overrides: DownloadTestEnv.overrides());
     manager = container.read(downloadManagerProvider.notifier);
+    // 构造时就会开始从数据库恢复；等恢复完成后再操作，落库行为才是确定的
+    await manager.ready;
   });
 
   tearDown(() async {
@@ -193,6 +195,8 @@ void main() {
         'json': jsonEncode(running.toJson()),
       });
       container.dispose();
+      // setUp 的容器已经恢复过一次（initialize 计为 1）；这里只统计新容器触发的恢复
+      DownloadTestEnv.backend.initializeCalls = 0;
       container = ProviderContainer(overrides: DownloadTestEnv.overrides());
       manager = container.read(downloadManagerProvider.notifier);
       await manager.ready;

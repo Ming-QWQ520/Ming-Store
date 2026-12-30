@@ -11,6 +11,7 @@ import 'package:ming_store/core/providers/app_settings.dart';
 import 'package:ming_store/shared/l10n/common_strings.dart';
 import 'package:ming_store/shared/utils/format_utils.dart';
 
+import '../core/download/support/fake_download_manager.dart';
 import '../helpers/test_app.dart';
 
 DownloadTaskInfo _runningTask({String id = 'task-1', double progress = 0.45, double speed = 1024 * 1024}) =>
@@ -34,6 +35,20 @@ Finder _opacity() => find.descendant(
   of: find.byType(DynamicIsland),
   matching: find.byType(AnimatedOpacity),
 );
+
+/// 当前帧实际渲染的透明度：取 [AnimatedOpacity] 自己构建的 [FadeTransition]
+/// （子树中最外层的那个），而不是 widget 上记录的目标值。
+double _opacityValue(WidgetTester tester) => tester.widget<FadeTransition>(
+  find.descendant(of: _opacity(), matching: find.byType(FadeTransition)).first,
+).opacity.value;
+
+/// 当前帧实际的位移（相对自身尺寸），取 [AnimatedSlide] 自己构建的 [SlideTransition]。
+Offset _slideOffset(WidgetTester tester) => tester.widget<SlideTransition>(
+  find.descendant(
+    of: find.byType(AnimatedSlide),
+    matching: find.byType(SlideTransition),
+  ).first,
+).position.value;
 
 void main() {
   testWidgets('有活动任务且开关开启时显示进度、速度与任务数', (tester) async {
@@ -105,37 +120,40 @@ void main() {
 
   testWidgets('任务完成后胶囊带动画隐藏', (tester) async {
     usePhoneWindowSize(tester);
+    // 用 FakeDownloadManager 直接替换状态：Riverpod 对 overrideWithBuild 的更新
+    // 不会重新执行 build，重新 pumpWidget 换一份 override 并不能改变任务状态。
+    final manager = FakeDownloadManager(DownloadManagerState(tasks: [_runningTask()]));
     await tester.pumpWidget(
       await buildTestApp(
         child: const Center(child: DynamicIsland()),
-        overrides: [
-          downloadManagerProvider.overrideWithBuild(
-            (ref, _) => DownloadManagerState(tasks: [_runningTask()]),
-          ),
-        ],
+        overrides: [downloadManagerProvider.overrideWith((ref) => manager)],
       ),
     );
     await tester.pumpAndSettle();
     expect(tester.widget<AnimatedOpacity>(_opacity()).opacity, 1);
+    expect(_opacityValue(tester), 1);
 
-    // 任务列表变为已完成：动画开始后透明度逐渐降低并最终为 0。
-    await tester.pumpWidget(
-      await buildTestApp(
-        child: const Center(child: DynamicIsland()),
-        overrides: [
-          downloadManagerProvider.overrideWithBuild(
-            (ref, _) => DownloadManagerState(tasks: [_runningTask().copyWith(status: DownloadStatus.completed, progress: 1)]),
-          ),
-        ],
+    // 任务完成：目标透明度立即变为 0，但淡出动画从当前帧开始，此刻仍完全可见。
+    manager.emit(
+      DownloadManagerState(
+        tasks: [_runningTask().copyWith(status: DownloadStatus.completed, progress: 1)],
       ),
     );
     await tester.pump();
+    expect(tester.widget<AnimatedOpacity>(_opacity()).opacity, 0);
+    expect(_opacityValue(tester), 1);
+
+    // 淡出时长 250ms：100ms 时透明度严格介于 0 与 1 之间，动画结束后为 0。
     await tester.pump(const Duration(milliseconds: 100));
-    final mid = tester.widget<AnimatedOpacity>(_opacity()).opacity;
+    final mid = _opacityValue(tester);
     await tester.pumpAndSettle();
     expect(mid, inInclusiveRange(0, 1));
     expect(mid, lessThan(1));
+    expect(mid, greaterThan(0));
+    expect(_opacityValue(tester), 0);
     expect(tester.widget<AnimatedOpacity>(_opacity()).opacity, 0);
+    // 滑出动画（350ms）同样结束后，胶囊整体移到自身高度的 1.5 倍之上。
+    expect(_slideOffset(tester), const Offset(0, -1.5));
   });
   testWidgets('点击胶囊跳转下载页；悬浮在路由树之外时回退到全局路由', (tester) async {
     usePhoneWindowSize(tester);
@@ -207,6 +225,8 @@ void main() {
     expect(tester.takeException(), isNull);
     final container = ProviderScope.containerOf(tester.element(find.byType(DynamicIsland)));
     final router = container.read(routerProvider);
-    expect(router.routerDelegate.currentConfiguration.uri.path, RoutePaths.downloads);
+    // 树中没有 Router 时，GoRouter.go 只会更新路由信息提供者；routerDelegate 的
+    // currentConfiguration 要等 Router 消费这条信息后才会变化，因此这里检查提供者。
+    expect(router.routeInformationProvider.value.uri.path, RoutePaths.downloads);
   });
 }

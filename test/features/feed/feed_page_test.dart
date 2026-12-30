@@ -55,13 +55,30 @@ void main() {
 
     expect(find.byType(FeedSkeleton), findsNothing);
     expect(find.text('ming/app0'), findsOneWidget);
-    expect(find.text('ming/app14'), findsOneWidget);
-    // 每页条数来自设置（默认 15）。
     expect(api.count('listFeedRepositories'), 1);
     expect(api.calls.single, contains('page=1'));
     expect(find.text(FeedStrings.sortStars), findsOneWidget);
     expect(find.text(FeedStrings.languageAll), findsOneWidget);
+    // 语言筛选行是横向 ListView，只构建视口内的 Chip；C++ 靠右，先横向滚动到末尾。
+    await tester.drag(find.byType(ListView), const Offset(-600, 0));
+    await settle(tester);
     expect(find.text(FeedStrings.languageCpp), findsOneWidget);
+
+    // 每页条数来自设置（默认 15）：第一页的最后一条是 ming/app14。
+    // SliverList 按需构建，第 15 条在首屏与预加载区之外，直接查找会找不到，
+    // 需要先滚动到它（滚动到末尾会顺带触发第二页请求，因此调用次数的断言放在滚动之前）。
+    await tester.scrollUntilVisible(
+      find.text('ming/app14'),
+      300,
+      scrollable: find
+          .descendant(
+            of: find.byType(CustomScrollView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await settle(tester);
+    expect(find.text('ming/app14'), findsOneWidget);
   });
 
   testWidgets('加载失败显示错误与重试，重试后恢复', (tester) async {

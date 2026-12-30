@@ -33,12 +33,20 @@ void main() {
   late FakeHttpAdapter adapter;
   late OpenAiCompatibleTranslator translator;
 
-  setUp(() {
-    adapter = FakeHttpAdapter.json(_completion('译文'));
+  /// 创建被测对象；必须在测试给 [adapter] 赋值**之后**调用。
+  ///
+  /// Dio 只持有创建时传入的适配器实例，之后再给 `adapter` 变量重新赋值
+  /// 不会影响已经创建好的 Dio，因此替换适配器后必须重新创建 translator。
+  OpenAiCompatibleTranslator createTranslator() {
     final dio = Dio(BaseOptions(contentType: Headers.jsonContentType))
       ..httpClientAdapter = adapter
       ..interceptors.add(LoggingInterceptor(enabled: true, log: (_) {}));
-    translator = OpenAiCompatibleTranslator(dio: dio);
+    return OpenAiCompatibleTranslator(dio: dio);
+  }
+
+  setUp(() {
+    adapter = FakeHttpAdapter.json(_completion('译文'));
+    translator = createTranslator();
   });
 
   group('请求格式', () {
@@ -84,6 +92,7 @@ void main() {
           ],
         },
       });
+      translator = createTranslator();
       final result = await translator.translate(
         provider: _provider.copyWith(responsePath: 'data.items[0].text'),
         text: 'x',
@@ -94,6 +103,7 @@ void main() {
 
     test('响应去掉模型额外包裹的代码围栏与首尾空白', () async {
       adapter = FakeHttpAdapter.json(_completion('\n```\n干净的译文\n```\n'));
+      translator = createTranslator();
       expect(
         await translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
         '干净的译文',
@@ -120,6 +130,7 @@ void main() {
         call++;
         return FakeHttpAdapter.jsonResponse(_completion('[$call]'));
       });
+      translator = createTranslator();
       final result = await translator.translate(
         provider: _provider,
         text: paragraphs.join('\n\n'),
@@ -138,8 +149,16 @@ void main() {
     });
 
     test('小段落会被打包到同一块', () {
-      final chunks = splitTranslationChunks('a\n\nb\n\nc\n\nd', maxChars: 10);
-      expect(chunks, <String>['a\n\nb\n\nc', 'd']);
+      // 四段合并后是 a\n\nb\n\nc\n\nd，恰好 10 个字符，没有超过上限，应全部打进同一块。
+      expect(
+        splitTranslationChunks('a\n\nb\n\nc\n\nd', maxChars: 10),
+        <String>['a\n\nb\n\nc\n\nd'],
+      );
+      // 再多一段会超出上限：保留已满的一块，从新段开始另起一块。
+      expect(
+        splitTranslationChunks('a\n\nb\n\nc\n\nd\n\ne', maxChars: 10),
+        <String>['a\n\nb\n\nc\n\nd', 'e'],
+      );
     });
 
     test('超长段落按行切分，单行超长按字符切分且不切断占位符', () {
@@ -148,7 +167,7 @@ void main() {
       expect(chunks.first.length, 3000);
       expect(chunks.join(), 'x' * 3500);
 
-      final placeholder = '⟦MS12⟧';
+      const placeholder = '⟦MS12⟧';
       final line = 'y' * 2995 + placeholder + 'z' * 100;
       final pieces = splitTranslationChunks(line, maxChars: 3000);
       expect(pieces.any((piece) => piece.contains(placeholder)), isTrue);
@@ -165,12 +184,13 @@ void main() {
 
     test('单个分块失败则整体抛出异常', () async {
       adapter = FakeHttpAdapter.sequence(<FakeHandler>[
-        FakeHttpAdapter.json(_completion('ok')),
+        FakeHttpAdapter.json(_completion('ok')).call,
         FakeHttpAdapter.json(
           const <String, Object?>{'error': <String, Object?>{'message': 'boom'}},
           statusCode: 500,
-        ),
+        ).call,
       ]);
+      translator = createTranslator();
       await expectLater(
         translator.translate(
           provider: _provider,
@@ -189,6 +209,7 @@ void main() {
         const <String, Object?>{'error': <String, Object?>{'message': 'Authentication Fails'}},
         statusCode: 401,
       );
+      translator = createTranslator();
       await expectLater(
         translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
         throwsA(
@@ -198,6 +219,7 @@ void main() {
         ),
       );
       adapter = FakeHttpAdapter.json(const <String, Object?>{}, statusCode: 403);
+      translator = createTranslator();
       await expectLater(
         translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
         throwsA(isA<TranslationException>()),
@@ -209,6 +231,7 @@ void main() {
         const <String, Object?>{'error': <String, Object?>{'message': 'Server Error'}},
         statusCode: 503,
       );
+      translator = createTranslator();
       await expectLater(
         translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
         throwsA(isA<TranslationException>()),
@@ -217,6 +240,7 @@ void main() {
 
     test('网络错误 → NetworkException', () async {
       adapter = FakeHttpAdapter(FakeHttpAdapter.connectionError());
+      translator = createTranslator();
       await expectLater(
         translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
         throwsA(isA<NetworkException>()),
@@ -225,6 +249,7 @@ void main() {
 
     test('超时 → RequestTimeoutException', () async {
       adapter = FakeHttpAdapter(FakeHttpAdapter.receiveTimeout());
+      translator = createTranslator();
       await expectLater(
         translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
         throwsA(isA<RequestTimeoutException>()),
@@ -233,6 +258,7 @@ void main() {
 
     test('响应路径取不到字符串 → 响应格式错误', () async {
       adapter = FakeHttpAdapter.json(_completion('x'));
+      translator = createTranslator();
       await expectLater(
         translator.translate(
           provider: _provider.copyWith(responsePath: 'choices[0].message.content.missing'),
@@ -251,6 +277,7 @@ void main() {
 
     test('响应内容为空 → 空结果错误', () async {
       adapter = FakeHttpAdapter.json(_completion('   '));
+      translator = createTranslator();
       await expectLater(
         translator.translate(provider: _provider, text: 'x', targetLanguage: 'zh'),
         throwsA(

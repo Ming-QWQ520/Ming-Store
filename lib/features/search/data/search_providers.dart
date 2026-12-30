@@ -7,6 +7,7 @@ import 'package:ming_store/core/network/github_api.dart';
 import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/core/providers/github_provider.dart';
 import 'package:ming_store/core/providers/settings_provider.dart';
+import 'package:ming_store/features/feed/data/feed_providers.dart' show noAutomaticRetry;
 
 part 'search_providers.g.dart';
 
@@ -134,7 +135,7 @@ class SearchState {
 ///
 /// 关键词与筛选条件保存在 Notifier 字段中（实例在 `invalidateSelf` 重建时复用），
 /// `build` 无需读取上一次的 state。
-@riverpod
+@Riverpod(retry: noAutomaticRetry)
 class Search extends _$Search {
   static const debounceDuration = Duration(milliseconds: 400);
 

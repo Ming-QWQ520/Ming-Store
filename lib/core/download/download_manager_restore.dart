@@ -17,8 +17,7 @@ mixin _DownloadRestore on Notifier<DownloadManagerState>, _DownloadEventHandling
     final backend = ref.read(downloadBackendProvider);
     await backend.initialize();
     await backend.configureNotifications(DownloadStrings.notificationText);
-    final database = await ref.read(localDatabaseProvider.future);
-    final store = DownloadTaskStore(database: database);
+    final store = await _openStore();
     final loaded = await store.loadAll();
 
     final tasks = <DownloadTaskInfo>[];
@@ -63,6 +62,21 @@ mixin _DownloadRestore on Notifier<DownloadManagerState>, _DownloadEventHandling
     _replayBufferedEvents();
     for (final task in finalizing) {
       unawaited(_finalize(task));
+    }
+  }
+
+  /// 打开数据库并建立任务存储。
+  ///
+  /// Riverpod 3 会缓存 Provider 抛出的错误：读库失败后若不让 [localDatabaseProvider] 失效，
+  /// 页面点击“重试”时只会再次拿到同一个异常，数据库根本没有被重新打开。
+  Future<DownloadTaskStore> _openStore() async {
+    try {
+      final database = await ref.read(localDatabaseProvider.future);
+      return DownloadTaskStore(database: database);
+    } catch (_) {
+      // 容器可能已在此期间销毁，此时不再触碰 ref
+      if (ref.mounted) ref.invalidate(localDatabaseProvider);
+      rethrow;
     }
   }
 

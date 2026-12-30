@@ -23,6 +23,8 @@ void main() {
     await DownloadTestEnv.setUp();
     container = ProviderContainer(overrides: DownloadTestEnv.overrides());
     manager = container.read(downloadManagerProvider.notifier);
+    // 构造时就会开始从数据库恢复；等恢复完成后再操作，落库行为才是确定的
+    await manager.ready;
   });
 
   tearDown(() async {
@@ -154,7 +156,7 @@ void main() {
     });
 
     test('哈希不匹配：状态为 failed，不写入 Library，文件保留供重新下载', () async {
-      final mismatch = const HashMismatchException(expected: 'x', actual: 'y');
+      const mismatch = HashMismatchException(expected: 'x', actual: 'y');
       final id = await manager.enqueue(
         owner: 'o',
         repo: 'r',
@@ -217,7 +219,7 @@ void main() {
       final id = await manager.enqueue(
         owner: 'o',
         repo: 'r',
-        url: '$_url'.replaceFirst('v1.0.0', 'v2.0.0'),
+        url: _url.replaceFirst('v1.0.0', 'v2.0.0'),
         fileName: 'app.apk',
         releaseTag: 'v2.0.0',
       );

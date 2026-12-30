@@ -22,13 +22,13 @@ void main() {
     });
 
     test('JSON 序列化往返一致', () {
-      final config = TranslationProviderConfig(
+      const config = TranslationProviderConfig(
         id: 'custom',
         name: '自定义',
         baseUrl: 'https://example.com/v1/chat/completions',
         apiKey: 'sk-abc',
         model: 'gpt-x',
-        extraHeaders: const <String, String>{'X-Title': 'Ming-Store'},
+        extraHeaders: <String, String>{'X-Title': 'Ming-Store'},
         responsePath: 'choices[0].message.content',
       );
       final restored = TranslationProviderConfig.fromJson(config.toJson());
@@ -137,6 +137,15 @@ void main() {
       expect(resolveResponsePath(data, 'list[1][0]'), 3);
       expect(resolveResponsePath(data, 'text'), 'plain');
       expect(resolveResponsePath(data, ' list [ 0 ] [ 1 ] '), 2);
+      // 字段名与下标之间、相邻下标之间的空白都不影响取值。
+      expect(resolveResponsePath(data, 'list[0] [1]'), 2);
+      expect(resolveResponsePath(data, 'list [ 1 ] [ 0 ]'), 3);
+      // 根为数组时路径可以直接以下标开头（没有字段名）。
+      const rootList = <Object?>[
+        <String, Object?>{'a': 1},
+        <String, Object?>{'a': 2},
+      ];
+      expect(resolveResponsePath(rootList, '[1].a'), 2);
     });
 
     test('空路径返回原值', () {

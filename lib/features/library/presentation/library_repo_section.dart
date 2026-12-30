@@ -109,6 +109,17 @@ class LibraryEntryRow extends ConsumerWidget {
     return false;
   }
 
+  /// 行尾操作按钮的紧凑样式：只有文字、收紧内边距，点击区域保持 44×44。
+  ///
+  /// [ListRow] 最多把行尾以外剩余宽度的一半留给行尾：400 宽的手机上这一半约 138
+  /// 逻辑像素（标题越长留给行尾的越少），而两个“图标 + 文字”的默认按钮约 165 逻辑像素，
+  /// 会触发 RenderFlex 溢出。去掉图标并收紧内边距后两个按钮合计约 88 逻辑像素。
+  static const ButtonStyle _actionStyle = ButtonStyle(
+    padding: EdgeInsets.symmetric(horizontal: 6),
+    minimumSize: Size(44, 44),
+    tapTargetSize: TapTargetSize.shrinkWrap,
+  );
+
   String _subtitle() {
     final sha = entry.sha256.length > 12 ? entry.sha256.substring(0, 12) : entry.sha256;
     final buffer = StringBuffer()
@@ -140,21 +151,21 @@ class LibraryEntryRow extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (entry.isApk)
-            TextButton.icon(
+            TextButton(
               onPressed: () => _install(context, ref, blocked),
-              icon: const GlyphIcon(AppGlyphs.download),
-              label: const Text(LibraryStrings.install),
+              style: _actionStyle,
+              child: const Text(LibraryStrings.install),
             )
           else
-            TextButton.icon(
+            TextButton(
               onPressed: () => _open(context, ref),
-              icon: const GlyphIcon(AppGlyphs.openExternal),
-              label: const Text(LibraryStrings.open),
+              style: _actionStyle,
+              child: const Text(LibraryStrings.open),
             ),
-          TextButton.icon(
+          TextButton(
             onPressed: onDelete,
-            icon: const GlyphIcon(AppGlyphs.delete),
-            label: const Text(LibraryStrings.delete),
+            style: _actionStyle,
+            child: const Text(LibraryStrings.delete),
           ),
         ],
       ),

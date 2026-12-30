@@ -54,11 +54,44 @@ Future<Widget> buildTestApp({
         return ViewScope(
           size: size,
           isMobile: size.width < 600,
-          child: child,
+          // Flutter 的 Tooltip / EditableText 要求 Overlay 祖先；生产环境由 Router 提供，
+          // 测试中用 [_OverlayHost] 补齐，并保证重复 pump 时 child 更新生效。
+          child: _OverlayHost(child: child),
         );
       },
     ),
   );
+}
+
+/// 为被测组件提供 Overlay 的宿主。
+class _OverlayHost extends StatefulWidget {
+  const _OverlayHost({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_OverlayHost> createState() => _OverlayHostState();
+}
+
+class _OverlayHostState extends State<_OverlayHost> {
+  late final OverlayEntry _entry = OverlayEntry(builder: (_) => widget.child);
+
+  @override
+  void didUpdateWidget(_OverlayHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _entry.markNeedsBuild();
+  }
+
+  @override
+  void dispose() {
+    _entry.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Overlay(initialEntries: <OverlayEntry>[_entry]);
+  }
 }
 
 /// 把测试窗口设为手机尺寸（宽 400、高 900、像素比 1）。

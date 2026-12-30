@@ -24,8 +24,11 @@ Object? resolveResponsePath(Object? data, String path) {
   return current;
 }
 
-/// 一段 = 可选的字段名 + 零个或多个 `[n]`（允许其中出现空白）。
+/// 一段 = 可选的字段名 + 零个或多个 `[n]`。
+///
+/// 响应路径由用户在设置页手工填写，因此对空白从宽：字段名与下标之间、相邻下标之间、
+/// 括号内侧都允许出现空白（如 `list [ 0 ] [ 1 ]`），取值时一律忽略。
 final RegExp _segment = RegExp(
-  r'^\s*([^\[\]]*?)\s*((?:\[\s*\d+\s*\])*)\s*$',
+  r'^\s*([^\[\]]*?)\s*((?:\[\s*\d+\s*\]\s*)*)$',
 );
 final RegExp _indexes = RegExp(r'\[\s*(\d+)\s*\]');

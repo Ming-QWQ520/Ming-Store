@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:ming_store/core/network/github_api.dart';
 import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/core/providers/github_provider.dart';
+import 'package:ming_store/features/feed/data/feed_providers.dart' show noAutomaticRetry;
 
 part 'repo_list_providers.g.dart';
 
@@ -111,7 +112,7 @@ Future<void> appendPage<T>({
   }
 }
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 class IssueList extends _$IssueList {
   @override
   Future<PagedState<GitHubIssue>> build(
@@ -147,7 +148,7 @@ class IssueList extends _$IssueList {
   );
 }
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 class PullList extends _$PullList {
   @override
   Future<PagedState<GitHubIssue>> build(
@@ -181,7 +182,7 @@ class PullList extends _$PullList {
   );
 }
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 class WorkflowRuns extends _$WorkflowRuns {
   @override
   Future<PagedState<WorkflowRun>> build(
@@ -214,7 +215,7 @@ class WorkflowRuns extends _$WorkflowRuns {
   );
 }
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 class Contributors extends _$Contributors {
   @override
   Future<PagedState<GitHubContributor>> build(String owner, String repo) async {
@@ -241,7 +242,7 @@ class Contributors extends _$Contributors {
   );
 }
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 class Commits extends _$Commits {
   @override
   Future<PagedState<GitHubCommit>> build(
@@ -273,7 +274,7 @@ class Commits extends _$Commits {
   );
 }
 
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 class Stargazers extends _$Stargazers {
   @override
   Future<PagedState<GitHubUser>> build(String owner, String repo) async {
@@ -301,7 +302,7 @@ class Stargazers extends _$Stargazers {
 }
 
 /// 当前分支某个目录的内容（`path` 为空表示根目录）。GitHub 该接口不分页。
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 Future<List<RepoContent>> contents(
   Ref ref,
   String owner,

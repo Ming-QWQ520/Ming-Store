@@ -8,6 +8,7 @@ import 'package:ming_store/core/translation/translation_models.dart';
 import 'package:ming_store/core/translation/translation_provider.dart';
 import 'package:ming_store/core/translation/translation_providers_notifier.dart';
 import 'package:ming_store/core/translation/translation_service_provider.dart';
+import 'package:sqflite_common_ffi/sqflite_common_ffi.dart';
 
 const _configured = TranslationProviderConfig(
   id: 'fake',
@@ -60,7 +61,12 @@ void main() {
     ],
   );
 
+  // 翻译缓存走 sqflite；宿主机上没有平台插件，必须切换到 ffi 实现才能打开内存库，
+  // 否则打开数据库会抛异常并被 guardStorage 包装成 StorageException。
+  setUpAll(sqfliteFfiInit);
+
   setUp(() {
+    databaseFactory = databaseFactoryFfi;
     database = AppDatabase.memory();
     service = _CountingService();
     container = createContainer(service: () => service);

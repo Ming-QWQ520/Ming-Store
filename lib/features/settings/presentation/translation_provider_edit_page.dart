@@ -1,4 +1,3 @@
-// TextInputAction / TextInputType 只由 services 导出，widgets.dart 不提供，需显式导入。
 import 'package:flutter/widgets.dart';
 // TextInputAction 只由 services 导出（widgets.dart 仅再导出 TextInputType）。
 import 'package:flutter/services.dart' show TextInputAction;
@@ -8,6 +7,7 @@ import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 import 'package:uuid/uuid.dart';
 
+import 'package:ming_store/app/router/route_paths.dart';
 import 'package:ming_store/app/theme/app_glyphs.dart';
 import 'package:ming_store/core/error/app_exception.dart';
 import 'package:ming_store/core/providers/app_settings.dart';
@@ -147,10 +147,26 @@ class _EditFormState extends ConsumerState<_EditForm> {
       await ref.read(translationProvidersProvider.notifier).upsert(config);
       if (!mounted) return;
       showBanner(context, SettingsStrings.providerSaved);
-      context.pop();
+      _leaveAfterSave(context);
     } on AppException catch (error, stackTrace) {
       debugPrint('保存翻译供应商失败: $error\n$stackTrace');
       if (mounted) showBanner(context, error.userMessage, level: BannerLevel.error);
+    }
+  }
+
+  /// 保存成功后离开编辑页：从列表推入时返回上一页；直接打开编辑页（没有上一页，
+  /// 此时 `context.pop()` 会抛出 GoError）则跳转到供应商列表；不在 GoRouter 下时
+  /// 交给最近的 Navigator 处理。
+  static void _leaveAfterSave(BuildContext context) {
+    final GoRouter? router = GoRouter.maybeOf(context);
+    if (router == null) {
+      Navigator.maybeOf(context)?.maybePop();
+      return;
+    }
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(RoutePaths.translationProviders);
     }
   }
 

@@ -37,6 +37,10 @@ void main() {
       expect(result['a.bin'], 'abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789');
     });
 
+    test('文件名开头的 ./ 会被去掉', () {
+      expect(parseChecksums('${'1' * 64}  ./dist/a.apk'), {'dist/a.apk': '1' * 64});
+    });
+
     test('忽略空行、注释与格式不符的行', () {
       const text = '''
 # SHA256SUMS

@@ -55,11 +55,19 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(api.count('listIssues'), 3);
 
-    // 回到 Open：之前的结果已保活，不重新请求。
+    // 排序同样是 provider 的参数：Open +「评论最多」是尚未请求过的组合，需要重新请求。
     await tester.tap(find.text(DetailStrings.open));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(api.count('listIssues'), 3);
+    expect(api.count('listIssues'), 4);
+    expect(api.calls.last, contains('state=open'));
+    expect(find.text('Issue 1'), findsOneWidget);
+
+    // 回到最初的组合（Open +「最新」）：之前的结果已保活，不重新请求。
+    await tester.tap(find.text(DetailStrings.sortNewest));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(api.count('listIssues'), 4);
     expect(find.text('Issue 1'), findsOneWidget);
   });
 

@@ -96,10 +96,10 @@ Future<String> fetchChecksumsText(Dio dio, String url) async {
 
 /// 解析 `sha256sum` 格式的校验文件。
 ///
-/// 支持的行格式：`<hex>  <filename>` 与 `<hex> *<filename>`（二进制模式标记），
-/// 文件名去掉开头的 `./`；空行、注释行与格式不符的行会被忽略。
+/// 支持的行格式：`<hex>  <filename>` 与 `<hex> *<filename>`（二进制模式标记）；
+/// 文件名或哈希值开头多余的 `./` 都会被去掉；空行、注释行与格式不符的行会被忽略。
 Map<String, String> parseChecksums(String text) {
-  final pattern = RegExp(r'^\s*([0-9A-Fa-f]{64})\s+\*?(.+?)\s*$');
+  final pattern = RegExp(r'^\s*(?:\./)?([0-9A-Fa-f]{64})\s+\*?(.+?)\s*$');
   final result = <String, String>{};
   for (final line in text.split(RegExp(r'\r?\n'))) {
     final match = pattern.firstMatch(line);

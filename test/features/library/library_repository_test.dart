@@ -73,7 +73,9 @@ CREATE TABLE library_entries (
     expect(fetched.isApk, isTrue);
     final ofRepo = await repository.getByRepo('o', 'r');
     expect(ofRepo.map((e) => e.id), [b.id, a.id]);
-    expect(ofRepo.last.isApk, isFalse, reason: 'is_apk 为 0 时解析为 false');
+    // ofRepo 按下载时间倒序：b.zip（2 月）在前、a.apk（1 月）在后
+    expect(ofRepo.first.isApk, isFalse, reason: 'is_apk 为 0 时解析为 false');
+    expect(ofRepo.last.isApk, isTrue, reason: 'is_apk 为 1 时解析为 true');
     expect(await repository.getById('missing'), isNull);
   });
 

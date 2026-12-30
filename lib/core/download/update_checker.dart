@@ -9,8 +9,8 @@ part 'update_checker.g.dart';
 
 /// 检查仓库的最新 Release，并与本地版本 [currentTag] 比较。
 ///
-/// 网络错误不会让 Provider 进入 error 态，而是映射为 [UpdateCheckResult.error]
-/// 中的用户可读文案，调用方据此展示失败提示与重试入口。
+/// 任何错误（包括非 [AppException] 的异常与 [Error]）都不会让 Provider 进入 error 态，
+/// 而是映射为 [UpdateCheckResult.error] 中的用户可读文案，调用方据此展示失败提示与重试入口。
 @riverpod
 Future<UpdateCheckResult> updateCheck(
   Ref ref,
@@ -34,7 +34,8 @@ Future<UpdateCheckResult> updateCheck(
       latestRelease: null,
       error: error.userMessage,
     );
-  } on Exception catch (error, stackTrace) {
+  } catch (error, stackTrace) {
+    // 网络 / 解析层之外的异常（如 StateError）同样是 Error 而非 Exception，统一包装
     debugPrint('检查 $owner/$repo 更新失败：$error\n$stackTrace');
     return UpdateCheckResult(
       owner: owner,

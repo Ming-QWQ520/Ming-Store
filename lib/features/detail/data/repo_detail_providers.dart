@@ -5,16 +5,18 @@ import 'package:ming_store/core/network/github_models.dart';
 import 'package:ming_store/core/providers/github_provider.dart';
 import 'package:ming_store/core/providers/settings_provider.dart';
 
+import 'package:ming_store/features/feed/data/feed_providers.dart' show noAutomaticRetry;
+
 part 'repo_detail_providers.g.dart';
 
 /// 仓库详情（保活：Tab 切换与子页面共享同一份数据，不重复请求）。
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 Future<GitHubRepo> repoDetail(Ref ref, String owner, String repo) {
   return ref.watch(githubApiProvider).getRepo(owner, repo);
 }
 
 /// 指定分支（`gitRef` 为空表示默认分支）的 README 原文。
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 Future<String> repoReadme(
   Ref ref,
   String owner,
@@ -79,13 +81,13 @@ class ReadmeViewMode extends _$ReadmeViewMode {
 }
 
 /// 分支列表（保活：重复打开切换菜单不重复请求）。
-@Riverpod(keepAlive: true)
+@Riverpod(keepAlive: true, retry: noAutomaticRetry)
 Future<List<BranchInfo>> branches(Ref ref, String owner, String repo) {
   return ref.watch(githubApiProvider).listBranches(owner: owner, repo: repo);
 }
 
 /// 最新 Release；仓库没有发布版本时为 null。
-@riverpod
+@Riverpod(retry: noAutomaticRetry)
 Future<ReleaseInfo?> latestRelease(Ref ref, String owner, String repo) {
   return ref.watch(githubApiProvider).getLatestRelease(owner, repo);
 }

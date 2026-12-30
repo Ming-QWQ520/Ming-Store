@@ -9,6 +9,15 @@ import 'package:ming_store/core/providers/settings_provider.dart';
 
 part 'feed_providers.g.dart';
 
+/// GitHub 请求失败后的重试策略：不自动重试，直接进入错误态。
+///
+/// Riverpod 3 默认会把失败的 provider 以指数退避自动重试十次（累计约 38 秒），
+/// 期间状态是「加载中（重试中）」而不是错误，`when(error:)` / `AsyncError` 分支
+/// 要等全部重试失败才会执行。首页 / 搜索 / 详情页的约定是请求失败后立即展示
+/// 错误视图并提供手动重试，因此这些 provider 统一通过
+/// `@Riverpod(retry: noAutomaticRetry)` 关闭自动重试。
+Duration? noAutomaticRetry(int retryCount, Object error) => null;
+
 /// 首页信息流状态：列表 + 筛选条件 + 分页进度。
 class FeedState {
   const FeedState({
@@ -60,7 +69,7 @@ class FeedState {
 ///
 /// 筛选条件保存在 Notifier 字段中：Notifier 实例在 `invalidateSelf` 重建时复用，
 /// 因此 `build` 无需读取上一次的 state（首次构建时读取会抛错）。
-@riverpod
+@Riverpod(retry: noAutomaticRetry)
 class Feed extends _$Feed {
   FeedSort _sort = FeedSort.stars;
   String? _language;

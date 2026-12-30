@@ -23,10 +23,16 @@ void main() {
     await db.close();
   });
 
+  /// 应用自建的表名（按字母序）。
+  ///
+  /// `sqlite_sequence` 是 SQLite 在建表时为 `AUTOINCREMENT` 列自动创建的内部簿记表，
+  /// 不属于应用契约，查询时排除；否则表数量会随是否使用自增列而变化。
   Future<List<String>> tableNames() async {
     final database = await db.database;
     final rows = await database.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+      'SELECT name FROM sqlite_master '
+      "WHERE type = 'table' AND name NOT LIKE 'sqlite_%' "
+      'ORDER BY name',
     );
     return rows.map((row) => row['name']! as String).toList();
   }
