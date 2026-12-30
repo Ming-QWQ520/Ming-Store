@@ -5,10 +5,8 @@ import 'package:ming_store/core/network/github_models.dart';
 
 import './fake_github_data.dart';
 
-/// 测试用 GitHub API：返回固定数据并记录调用次数与参数。
-///
-/// 失败场景通过 [failures] 注入任意异常对象（如 `NetworkException`），
-/// 失败 / 挂起配置按方法名生效。
+/// 测试用 GitHub API：返回固定数据并记录调用次数与参数；
+/// 失败 / 挂起配置按方法名生效，通过 [failures] / [gates] 注入。
 class FakeGitHubApi implements GitHubApi {
   FakeGitHubApi({this.now}) {
     _seed();
@@ -89,9 +87,7 @@ class FakeGitHubApi implements GitHubApi {
     latestRelease = fakeRelease(_now);
   }
 
-  /// 构造仓库；时间取自 [_now] 以保证断言稳定。
-  ///
-  /// [description] 为空时使用默认文案 `Description of <name>`。
+  /// 构造仓库；时间取自 [_now]，[description] 为空时用 `Description of <name>`。
   GitHubRepo repoOf(
     String owner,
     String name, {
