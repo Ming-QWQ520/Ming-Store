@@ -170,25 +170,26 @@ void main() {
   });
 
   group('DownloadManager 同步汇总通知', () {
-    FakeSummaryNotificationSink get sink => DownloadTestEnv.summarySink;
+    // Dart 不支持函数体内的局部 getter，用局部函数代替。
+    FakeSummaryNotificationSink sink() => DownloadTestEnv.summarySink;
 
     test('启动时没有任务：不显示通知，只撤销可能残留的旧通知', () {
-      expect(sink.shown, isEmpty);
-      expect(sink.cancelCalls, 1);
+      expect(sink().shown, isEmpty);
+      expect(sink().cancelCalls, 1);
     });
 
     test('入队 → 进度 → 完成：先显示汇总，进度变化后更新，全部完成后撤销', () async {
       // 启动恢复时没有任务，会先撤销一次可能残留的旧通知
-      final before = sink.cancelCalls;
+      final before = sink().cancelCalls;
       final id = await manager.enqueue(
         owner: 'o',
         repo: 'r',
         url: _url,
         fileName: 'app.apk',
       );
-      expect(sink.last!.total, 1);
-      expect(sink.last!.runningCount, 1);
-      expect(sink.last!.progressPercent, 0);
+      expect(sink().last!.total, 1);
+      expect(sink().last!.runningCount, 1);
+      expect(sink().last!.progressPercent, 0);
 
       final path = await DownloadTestEnv.createFile('o_r_app.apk', _content.codeUnits);
       expect(taskOf(id).localPath, path);
@@ -197,31 +198,31 @@ void main() {
       backend.emitStatus(id, DownloadBackendStatus.running);
       backend.emitProgress(id, 0.5, expectedFileSize: 100);
       await settle();
-      expect(sink.last!.progressPercent, 50);
-      expect(sink.last!.finished, 0);
+      expect(sink().last!.progressPercent, 50);
+      expect(sink().last!.finished, 0);
 
       backend.emitStatus(id, DownloadBackendStatus.complete);
       await settle();
       expect(taskOf(id).status, DownloadStatus.completed);
-      expect(sink.cancelCalls, before + 1, reason: '没有需要展示的任务后撤销通知');
+      expect(sink().cancelCalls, before + 1, reason: '没有需要展示的任务后撤销通知');
     });
 
     test('暂停全部后通知反映已暂停数量，且不再有进行中任务', () async {
       await manager.enqueue(owner: 'o', repo: 'r', url: '$_url?a', fileName: 'a.apk');
       await manager.enqueue(owner: 'o', repo: 'r', url: '$_url?b', fileName: 'b.apk');
       await manager.pauseAll();
-      expect(sink.last!.runningCount, 0);
-      expect(sink.last!.pausedCount, 2);
-      expect(sink.last!.title, DownloadStrings.summaryPausedTitle);
-      expect(sink.last!.body, '已完成 0 / 总计 2，已暂停 2');
-      expect(sink.cancelCalls, 1, reason: '撤销只发生在启动恢复那一刻');
+      expect(sink().last!.runningCount, 0);
+      expect(sink().last!.pausedCount, 2);
+      expect(sink().last!.title, DownloadStrings.summaryPausedTitle);
+      expect(sink().last!.body, '已完成 0 / 总计 2，已暂停 2');
+      expect(sink().cancelCalls, 1, reason: '撤销只发生在启动恢复那一刻');
     });
 
     test('全部取消后撤销通知', () async {
       final id = await manager.enqueue(owner: 'o', repo: 'r', url: _url, fileName: 'a.apk');
-      final before = sink.cancelCalls;
+      final before = sink().cancelCalls;
       await manager.cancel(id);
-      expect(sink.cancelCalls, before + 1);
+      expect(sink().cancelCalls, before + 1);
     });
   });
 
@@ -325,36 +326,36 @@ void main() {
 
     test('相同内容不重复发送', () async {
       final sink = createSink();
-      await sink.show(content(10));
-      await sink.show(content(10));
+      await sink().show(content(10));
+      await sink().show(content(10));
       expect(sent, hasLength(1));
     });
 
     test('仅进度变化时节流发送，且只发送最新进度', () async {
       final sink = createSink();
-      await sink.show(content(10));
-      await sink.show(content(20));
+      await sink().show(content(10));
+      await sink().show(content(20));
       expect(sent.map((c) => c.progressPercent), [10], reason: '节流窗口内不发送');
-      await sink.show(content(30));
+      await sink().show(content(30));
       await _pump();
       expect(sent.map((c) => c.progressPercent), [10, 30]);
     });
 
     test('文案或动作集合变化时立即发送', () async {
       final sink = createSink();
-      await sink.show(content(10));
-      await sink.show(content(10, paused: 1));
+      await sink().show(content(10));
+      await sink().show(content(10, paused: 1));
       expect(sent, hasLength(2), reason: '出现“继续全部”动作，不必等待节流窗口');
     });
 
     test('通知未显示时 cancel 不调用撤销；有待发送更新时 cancel 会丢弃它', () async {
       final sink = createSink();
-      await sink.cancel();
+      await sink().cancel();
       expect(cancelCalls, 0);
 
-      await sink.show(content(10));
-      await sink.show(content(20));
-      await sink.cancel();
+      await sink().show(content(10));
+      await sink().show(content(20));
+      await sink().cancel();
       expect(cancelCalls, 1);
       await _pump();
       expect(sent, hasLength(1), reason: '排队中的进度不再发送');
@@ -363,10 +364,10 @@ void main() {
     test('发送过程中收到 cancel，发送完成后仍会撤销通知', () async {
       final gate = Completer<void>();
       final sink = createSink(beforeSend: () => gate.future);
-      final showing = sink.show(content(10));
+      final showing = sink().show(content(10));
       await Future<void>.delayed(Duration.zero);
 
-      await sink.cancel();
+      await sink().cancel();
       expect(cancelCalls, 0, reason: '发送尚未完成，先登记撤销');
 
       gate.complete();
@@ -378,10 +379,10 @@ void main() {
 
     test('dispose 之后不再发送', () async {
       final sink = createSink();
-      await sink.show(content(10));
-      sink.dispose();
-      await sink.show(content(50));
-      await sink.cancel();
+      await sink().show(content(10));
+      sink().dispose();
+      await sink().show(content(50));
+      await sink().cancel();
       expect(sent, hasLength(1));
       expect(cancelCalls, 0);
     });
